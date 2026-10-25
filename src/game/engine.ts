@@ -1,0 +1,986 @@
+import { audio } from "./audio";
+import { GY } from "./levels";
+import { render } from "./render";
+import {
+  INVULNERABLE_SECONDS,
+  SCORE,
+  STARTING_LIVES,
+  canFinishLevel,
+  eggsStillNeeded,
+  finalScore,
+  takeHit,
+  transformAt,
+} from "./rules";
+import type {
+  EngineEvent,
+  Form,
+  HudState,
+  LevelDef,
+  SolidKind,
+  StationDef,
+  Trail,
+} from "./types";
+
+export const R = 18;
+export const VIEW_H = 540;
+
+interface FormPhys {
+  maxSpeed: number;
+  accel: number;
+  airAccel: number;
+  friction: number;
+  gravity: number;
+  jump: number;
+  maxFall: number;
+}
+
+const PHYS: Record<Form | "stoneWater", FormPhys> = {
+  normal: { maxSpeed: 300, accel: 1500, airAccel: 1050, friction: 1700, gravity: 1800, jump: 720, maxFall: 950 },
+  stone: { maxSpeed: 190, accel: 900, airAccel: 650, friction: 1500, gravity: 2300, jump: 560, maxFall: 1100 },
+  stoneWater: { maxSpeed: 150, accel: 700, airAccel: 600, friction: 900, gravity: 600, jump: 360, maxFall: 170 },
+  balloon: { maxSpeed: 230, accel: 900, airAccel: 800, friction: 900, gravity: 420, jump: 260, maxFall: 130 },
+};
+
+const SPRING_POWER = { 1: 900, 2: 1100, 3: 1350 } as const;
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: SolidKind;
+  oneWay?: boolean;
+  /** Movement during the current frame (dynamic bodies only). */
+  dx: number;
+  dy: number;
+  prevY: number;
+}
+
+export interface CrusherRt {
+  box: Box;
+  topY: number;
+  drop: number;
+  wait: number;
+  phase: "up" | "shake" | "fall" | "down" | "rise";
+  t: number;
+  vy: number;
+}
+
+export interface EnemyRt {
+  kind: "bug" | "bouncer" | "spiky";
+  x: number;
+  y: number;
+  baseY: number;
+  minX: number;
+  maxX: number;
+  vx: number;
+  w: number;
+  h: number;
+  alive: boolean;
+  deadT: number;
+  t: number;
+}
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  size: number;
+  color: string;
+  grav: number;
+  shape: "dot" | "star" | "ring" | "shard";
+}
+
+export interface FloatText {
+  x: number;
+  y: number;
+  text: string;
+  life: number;
+}
+
+export interface Player {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  form: Form;
+  onGround: boolean;
+  ground: Box | null;
+  coyote: number;
+  jumpBuffer: number;
+  jumpCut: boolean;
+  swimJump: boolean;
+  rot: number;
+  sx: number;
+  sy: number;
+  invuln: number;
+  dead: number;
+  inDeep: boolean;
+  inShallow: boolean;
+  wobble: number;
+}
+
+export interface Input {
+  left: boolean;
+  right: boolean;
+  jump: boolean;
+  ability: boolean;
+}
+
+export interface EngineOptions {
+  onHud: (hud: HudState) => void;
+  onEvent: (e: EngineEvent) => void;
+  trail: Trail;
+}
+
+export class Engine {
+  level: LevelDef;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  opts: EngineOptions;
+  input: Input = { left: false, right: false, jump: false, ability: false };
+  private prevJump = false;
+  private prevAbility = false;
+
+  statics: Box[] = [];
+  platforms: { box: Box; def: LevelDef["moving"][number] }[] = [];
+  swings: { box: Box; def: LevelDef["swings"][number]; angle: number }[] = [];
+  stones: { box: Box; def: LevelDef["stones"][number] }[] = [];
+  crushers: CrusherRt[] = [];
+  enemies: EnemyRt[] = [];
+  springAnim: number[] = [];
+  eggsTaken: boolean[] = [];
+  starsTaken: boolean[] = [];
+  checkpointsOn: boolean[] = [];
+  lastCheckpoint = -1;
+  particles: Particle[] = [];
+  floats: FloatText[] = [];
+  trailPts: { x: number; y: number; life: number }[] = [];
+
+  player!: Player;
+  lives = STARTING_LIVES;
+  score = 0;
+  time = 0;
+  paused = false;
+  won = false;
+  wonT = 0;
+  over = false;
+  flagRaise = 0;
+  cam = { x: 0, y: 0 };
+  viewW = 960;
+  viewH = VIEW_H;
+  scale = 1;
+  dpr = 1;
+  shake = 0;
+  nearStation: StationDef | null = null;
+  private lastToast = -10;
+  private raf = 0;
+  private lastT = 0;
+  private hudKey = "";
+  private keyDown = (e: KeyboardEvent) => this.onKey(e, true);
+  private keyUp = (e: KeyboardEvent) => this.onKey(e, false);
+  private onBlur = () => {
+    this.input = { left: false, right: false, jump: false, ability: false };
+  };
+
+  constructor(canvas: HTMLCanvasElement, level: LevelDef, opts: EngineOptions) {
+    this.canvas = canvas;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas not supported");
+    this.ctx = ctx;
+    this.level = level;
+    this.opts = opts;
+    this.reset();
+    window.addEventListener("keydown", this.keyDown);
+    window.addEventListener("keyup", this.keyUp);
+    window.addEventListener("blur", this.onBlur);
+  }
+
+  // -------------------------------------------------------------------------
+  reset() {
+    const l = this.level;
+    const mk = (x: number, y: number, w: number, h: number, kind: SolidKind, oneWay = false): Box => ({
+      x, y, w, h, kind, oneWay, dx: 0, dy: 0, prevY: y,
+    });
+    this.statics = l.solids.map((s) => mk(s.x, s.y, s.w, s.h, s.kind, !!s.oneWay));
+    this.platforms = l.moving.map((def) => ({ def, box: mk(def.x, def.y, def.w, 18, "wood", true) }));
+    this.swings = l.swings.map((def) => ({ def, angle: 0, box: mk(def.px - def.w / 2, def.py + def.len, def.w, 18, "wood", true) }));
+    this.stones = l.stones.map((def) => ({ def, box: mk(def.x, def.y, def.w, def.h, "rock") }));
+    this.crushers = l.crushers.map((c) => ({
+      box: mk(c.x, c.y, c.w, c.h, "rock"),
+      topY: c.y,
+      drop: c.drop,
+      wait: c.wait,
+      phase: "up",
+      t: -(c.offset ?? 0),
+      vy: 0,
+    }));
+    this.enemies = l.enemies.map((e) => {
+      const w = e.kind === "bouncer" ? 40 : e.kind === "spiky" ? 40 : 38;
+      const h = e.kind === "bouncer" ? 34 : e.kind === "spiky" ? 28 : 24;
+      return {
+        kind: e.kind, x: e.x, y: e.y, baseY: e.y, minX: e.minX, maxX: e.maxX,
+        vx: e.kind === "spiky" ? 45 : 65, w, h, alive: true, deadT: 0, t: Math.random() * 3,
+      };
+    });
+    this.springAnim = l.springs.map(() => 0);
+    this.eggsTaken = l.eggs.map(() => false);
+    this.starsTaken = l.stars.map(() => false);
+    this.checkpointsOn = l.checkpoints.map(() => false);
+    this.lastCheckpoint = -1;
+    this.particles = [];
+    this.floats = [];
+    this.trailPts = [];
+    this.lives = STARTING_LIVES;
+    this.score = 0;
+    this.won = false;
+    this.wonT = 0;
+    this.over = false;
+    this.flagRaise = 0;
+    this.time = 0;
+    this.spawnPlayer();
+    this.snapCamera();
+  }
+
+  private spawnPlayer() {
+    const cp = this.lastCheckpoint >= 0 ? this.level.checkpoints[this.lastCheckpoint] : this.level.start;
+    this.player = {
+      x: cp.x, y: cp.y - R - 1, vx: 0, vy: 0, form: "normal", onGround: false, ground: null,
+      coyote: 0, jumpBuffer: 0, jumpCut: false, swimJump: false, rot: 0, sx: 1, sy: 1,
+      invuln: 0, dead: 0, inDeep: false, inShallow: false, wobble: 0,
+    };
+  }
+
+  start() {
+    this.lastT = performance.now();
+    const loop = (t: number) => {
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (t - this.lastT) / 1000);
+      this.lastT = t;
+      if (!this.paused) this.update(dt);
+      this.draw();
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener("keydown", this.keyDown);
+    window.removeEventListener("keyup", this.keyUp);
+    window.removeEventListener("blur", this.onBlur);
+    audio.setRoll(0);
+  }
+
+  setPaused(p: boolean) {
+    this.paused = p;
+    if (p) audio.setRoll(0);
+    this.lastT = performance.now();
+    this.onBlur();
+  }
+
+  restart() {
+    this.reset();
+    this.paused = false;
+    this.lastT = performance.now();
+  }
+
+  resize(cssW: number, cssH: number) {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(cssW * this.dpr);
+    this.canvas.height = Math.round(cssH * this.dpr);
+    // Show at least 540 units tall in landscape, and at least 480 wide in portrait.
+    this.scale = Math.min(cssH / VIEW_H, cssW / 480);
+    this.viewW = cssW / this.scale;
+    this.viewH = cssH / this.scale;
+    this.snapCamera();
+  }
+
+  private onKey(e: KeyboardEvent, down: boolean) {
+    const k = e.key.toLowerCase();
+    let handled = true;
+    if (k === "arrowleft" || k === "a") this.input.left = down;
+    else if (k === "arrowright" || k === "d") this.input.right = down;
+    else if (k === " " || k === "arrowup" || k === "w") this.input.jump = down;
+    else if (k === "e" || k === "shift" || k === "x") this.input.ability = down;
+    else if ((k === "escape" || k === "p") && down) {
+      if (!this.won && !this.over) this.opts.onEvent({ type: "pause" });
+    } else handled = false;
+    if (handled) {
+      e.preventDefault();
+      audio.unlock();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  private update(dt: number) {
+    this.time += dt;
+    const p = this.player;
+    this.updateWorld(dt);
+
+    if (this.won) {
+      this.updateWin(dt);
+    } else if (p.dead > 0) {
+      p.dead -= dt;
+      if (p.dead <= 0) {
+        if (this.lives <= 0) {
+          this.over = true;
+          audio.play("gameover");
+          this.opts.onEvent({ type: "gameover", score: this.score });
+        } else {
+          this.spawnPlayer();
+          this.player.invuln = INVULNERABLE_SECONDS;
+          this.snapCamera();
+        }
+      }
+    } else if (!this.over) {
+      // Carry the ball with whatever it stands on.
+      if (p.onGround && p.ground && (p.ground.dx || p.ground.dy)) {
+        p.x += p.ground.dx;
+        p.y += p.ground.dy;
+      }
+      const steps = Math.ceil(dt / (1 / 120));
+      const h = dt / steps;
+      for (let i = 0; i < steps && p.dead <= 0 && !this.won; i++) this.updatePlayer(h);
+      if (p.dead <= 0 && !this.won) this.interact(dt);
+      p.invuln = Math.max(0, p.invuln - dt);
+    }
+
+    this.prevJump = this.input.jump;
+    this.prevAbility = this.input.ability;
+    this.updateFx(dt);
+    this.updateCamera(dt);
+    this.emitHud();
+    const moving = p.dead <= 0 && p.onGround ? Math.abs(p.vx) / 300 : 0;
+    audio.setRoll(this.paused ? 0 : moving);
+  }
+
+  private updateWorld(dt: number) {
+    const t = this.time;
+    for (const pl of this.platforms) {
+      const d = pl.def;
+      const k = (1 - Math.cos(((t / d.period) + (d.phase ?? 0)) * Math.PI * 2)) / 2;
+      const nx = d.x + d.dx * k;
+      const ny = d.y + d.dy * k;
+      this.moveBox(pl.box, nx, ny);
+    }
+    for (const s of this.swings) {
+      const d = s.def;
+      s.angle = Math.sin(((t / d.period) + (d.phase ?? 0)) * Math.PI * 2) * d.amp;
+      const cx = d.px + Math.sin(s.angle) * d.len;
+      const cy = d.py + Math.cos(s.angle) * d.len;
+      this.moveBox(s.box, cx - d.w / 2, cy);
+    }
+    for (const s of this.stones) {
+      const d = s.def;
+      const k = (1 - Math.cos(((t / d.period) + (d.phase ?? 0)) * Math.PI * 2)) / 2;
+      this.moveBox(s.box, d.x + d.dx * k, d.y + d.dy * k);
+      this.pushPlayer(s.box);
+    }
+    for (const c of this.crushers) {
+      c.t += dt;
+      let y = c.box.y;
+      if (c.phase === "up" && c.t > c.wait) { c.phase = "shake"; c.t = 0; }
+      else if (c.phase === "shake" && c.t > 0.55) { c.phase = "fall"; c.t = 0; c.vy = 0; }
+      else if (c.phase === "fall") {
+        c.vy += 2600 * dt;
+        y += c.vy * dt;
+        if (y >= c.topY + c.drop) {
+          y = c.topY + c.drop;
+          c.phase = "down";
+          c.t = 0;
+          this.shake = Math.max(this.shake, this.onScreen(c.box.x) ? 0.25 : 0);
+          if (this.onScreen(c.box.x)) audio.play("stone");
+          this.burst(c.box.x + c.box.w / 2, y + c.box.h, 10, "#b9a58f", "dot", 180);
+        }
+      } else if (c.phase === "down" && c.t > 0.8) { c.phase = "rise"; c.t = 0; }
+      else if (c.phase === "rise") {
+        y -= 110 * dt;
+        if (y <= c.topY) { y = c.topY; c.phase = "up"; c.t = 0; }
+      }
+      this.moveBox(c.box, c.box.x, y);
+      this.pushPlayer(c.box);
+    }
+    for (const e of this.enemies) {
+      e.t += dt;
+      if (!e.alive) { e.deadT += dt; continue; }
+      if (e.kind === "bouncer") {
+        e.y = e.baseY - Math.abs(Math.sin(e.t * 2.2)) * 120;
+      } else {
+        e.x += e.vx * dt;
+        if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+        if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
+      }
+    }
+  }
+
+  private onScreen(x: number) {
+    return x > this.cam.x - 100 && x < this.cam.x + this.viewW + 100;
+  }
+
+  private moveBox(b: Box, nx: number, ny: number) {
+    b.dx = nx - b.x;
+    b.dy = ny - b.y;
+    b.prevY = b.y;
+    b.x = nx;
+    b.y = ny;
+  }
+
+  /** A solid moving body shoves the ball; being pinned against a wall crushes it. */
+  private pushPlayer(b: Box) {
+    const p = this.player;
+    if (p.dead > 0 || this.won) return;
+    if (p.ground === b && p.onGround) return; // riding on top, carried separately
+    const l = p.x - R, r = p.x + R, t = p.y - R, bt = p.y + R;
+    if (r <= b.x || l >= b.x + b.w || bt <= b.y || t >= b.y + b.h) return;
+    const pushL = r - b.x;
+    const pushR = b.x + b.w - l;
+    const pushU = bt - b.y;
+    const pushD = b.y + b.h - t;
+    const m = Math.min(pushL, pushR, pushU, pushD);
+    if (m === pushU) {
+      p.y -= pushU;
+      if (p.vy > 0) p.vy = 0;
+      p.onGround = true;
+      p.ground = b;
+    } else if (m === pushD) {
+      p.y += pushD;
+      if (p.vy < 0) p.vy = 0;
+    } else if (m === pushL) {
+      p.x -= pushL;
+      p.vx = Math.min(p.vx, b.dx / Math.max(1e-3, 1 / 60));
+    } else {
+      p.x += pushR;
+      p.vx = Math.max(p.vx, b.dx / Math.max(1e-3, 1 / 60));
+    }
+    // Squeezed into a static wall/floor => crushed.
+    const s = 4;
+    for (const w of this.statics) {
+      if (w.oneWay) continue;
+      if (p.x + R - s > w.x && p.x - R + s < w.x + w.w && p.y + R - s > w.y && p.y - R + s < w.y + w.h) {
+        this.hurt("crush");
+        return;
+      }
+    }
+  }
+
+  private solidsNear(): Box[] {
+    const p = this.player;
+    const out: Box[] = [];
+    const test = (b: Box) => {
+      if (b.x < p.x + 200 && b.x + b.w > p.x - 200) out.push(b);
+    };
+    for (const b of this.statics) test(b);
+    for (const s of this.stones) test(s.box);
+    for (const c of this.crushers) test(c.box);
+    for (const pl of this.platforms) test(pl.box);
+    for (const s of this.swings) test(s.box);
+    return out;
+  }
+
+  private updatePlayer(dt: number) {
+    const p = this.player;
+    const inp = this.input;
+    const deepStone = p.form === "stone" && p.inDeep;
+    const f = deepStone ? PHYS.stoneWater : PHYS[p.form];
+    const onIce = p.onGround && p.ground?.kind === "ice";
+    const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+    let max = f.maxSpeed;
+    if (p.inShallow) max *= 0.75;
+
+    // Horizontal
+    if (dir !== 0) {
+      let a = p.onGround ? (onIce ? 520 : f.accel) : f.airAccel;
+      if (Math.sign(p.vx) !== dir && p.onGround && !onIce) a *= 1.6;
+      p.vx += dir * a * dt;
+      if (Math.abs(p.vx) > max) p.vx = Math.sign(p.vx) * Math.max(max, Math.abs(p.vx) - 1800 * dt);
+    } else if (p.onGround) {
+      const fr = (onIce ? 160 : f.friction) * dt;
+      p.vx = Math.abs(p.vx) <= fr ? 0 : p.vx - Math.sign(p.vx) * fr;
+    } else {
+      p.vx *= 1 - 0.8 * dt;
+    }
+
+    // Jumping
+    const jumpPressed = inp.jump && !this.prevJump;
+    if (jumpPressed) p.jumpBuffer = 0.13;
+    else p.jumpBuffer -= dt;
+    p.coyote = p.onGround ? 0.1 : p.coyote - dt;
+    if (p.jumpBuffer > 0 && p.coyote > 0) {
+      p.vy = -f.jump;
+      p.jumpBuffer = 0;
+      p.coyote = 0;
+      p.onGround = false;
+      p.ground = null;
+      p.jumpCut = p.form !== "balloon";
+      p.swimJump = deepStone;
+      p.sx = 0.8;
+      p.sy = 1.25;
+      audio.play("jump");
+    }
+    // Shorter hop when the jump button is released early.
+    if (p.jumpCut && !inp.jump && p.vy < -f.jump * 0.45) {
+      p.vy = -f.jump * 0.45;
+      p.jumpCut = false;
+    }
+    if (p.vy >= 0) {
+      p.jumpCut = false;
+      p.swimJump = false;
+    }
+
+    // Gravity
+    let g = f.gravity;
+    let maxFall = f.maxFall;
+    if (p.swimJump) g = PHYS.stoneWater.gravity;
+    if (p.form === "balloon") {
+      if (inp.jump) p.vy -= 1300 * dt;
+      p.vy = Math.max(p.vy, -240);
+      p.wobble += dt;
+    }
+    if (deepStone) maxFall = PHYS.stoneWater.maxFall;
+    p.vy = Math.min(p.vy + g * dt, maxFall);
+
+    const solids = this.solidsNear();
+    // Move X
+    p.x += p.vx * dt;
+    for (const b of solids) {
+      if (b.oneWay) continue;
+      if (!overlap(p, b)) continue;
+      // Step up small ledges (like the rim of a shallow pond).
+      const stepH = p.y + R - b.y;
+      if (p.onGround && stepH > 0 && stepH <= 24 && !this.blockedAbove(solids, b.y - 2 * R - 1)) {
+        p.y = b.y - R - 0.01;
+        continue;
+      }
+      if (p.x < b.x + b.w / 2) p.x = b.x - R - 0.01;
+      else p.x = b.x + b.w + R + 0.01;
+      p.vx = 0;
+    }
+    if (p.x < R) { p.x = R; p.vx = 0; }
+    if (p.x > this.level.width - R) { p.x = this.level.width - R; p.vx = 0; }
+
+    // Move Y
+    const prevBottom = p.y + R;
+    const impact = p.vy;
+    p.y += p.vy * dt;
+    const wasGround = p.onGround;
+    p.onGround = false;
+    for (const b of solids) {
+      if (!overlap(p, b)) continue;
+      if (b.oneWay) {
+        if (p.vy < 0 || prevBottom > b.prevY + 2 + Math.max(0, b.dy) + 0.5) continue;
+      }
+      if (p.vy >= 0 && prevBottom <= b.y + Math.max(8, p.vy * dt + Math.abs(b.dy) + 2)) {
+        p.y = b.y - R;
+        p.onGround = true;
+        p.ground = b;
+        if (!wasGround && impact > 260) this.land(impact);
+        p.vy = 0;
+      } else if (!b.oneWay && p.vy < 0) {
+        p.y = b.y + b.h + R;
+        p.vy = 0;
+      } else if (!b.oneWay) {
+        // Fallback: resolve along smallest axis.
+        p.y = p.y < b.y + b.h / 2 ? b.y - R : b.y + b.h + R;
+      }
+    }
+    if (!p.onGround) p.ground = null;
+
+    // Roll and squash
+    p.rot += (p.vx * dt) / R;
+    p.sx += (1 - p.sx) * Math.min(1, dt * 12);
+    p.sy += (1 - p.sy) * Math.min(1, dt * 12);
+  }
+
+  private blockedAbove(solids: Box[], top: number) {
+    const p = this.player;
+    return solids.some((b) => !b.oneWay && p.x + R > b.x && p.x - R < b.x + b.w && b.y + b.h > top && b.y < top + 2 * R);
+  }
+
+  private land(impact: number) {
+    const p = this.player;
+    const k = Math.min(1, impact / 1000);
+    p.sx = 1 + 0.35 * k;
+    p.sy = 1 - 0.3 * k;
+    if (p.form === "stone") {
+      audio.play(impact > 600 ? "stone" : "land");
+      if (impact > 700) this.shake = Math.max(this.shake, 0.12);
+    } else audio.play("land");
+    // Satisfying little bounce for the rubber ball after a big drop.
+    if (p.form === "normal" && impact > 720 && !this.input.jump) {
+      p.vy = -impact * 0.22;
+      p.onGround = false;
+    }
+    this.burst(p.x, p.y + R, 4 + Math.floor(k * 6), "#d8e9b0", "dot", 120);
+  }
+
+  // -------------------------------------------------------------------------
+  private interact(dt: number) {
+    const p = this.player;
+    const l = this.level;
+
+    // Fell out of the world.
+    if (p.y > l.height + 60) {
+      this.hurt("fall", true);
+      return;
+    }
+
+    // Water
+    let deep = false;
+    let shallow = false;
+    for (const w of l.water) {
+      if (p.x > w.x && p.x < w.x + w.w && p.y + R * 0.4 > w.y && p.y - R < w.y + w.h) {
+        if (w.deep) deep = true;
+        else shallow = true;
+        if (w.deep && p.form !== "stone" && p.y > w.y + 6) {
+          this.splash(p.x, w.y);
+          this.hurt("water", true);
+          return;
+        }
+      }
+    }
+    if ((deep || shallow) && !(p.inDeep || p.inShallow)) {
+      const w = l.water.find((w) => p.x > w.x && p.x < w.x + w.w);
+      if (w) this.splash(p.x, w.y);
+      if (deep && p.vy > 0) p.vy *= 0.35;
+    }
+    if (shallow && p.onGround && Math.abs(p.vx) > 60 && Math.random() < dt * 14) {
+      this.particles.push({ x: p.x - Math.sign(p.vx) * 12, y: p.y + R - 6, vx: -p.vx * 0.2 + (Math.random() - 0.5) * 60, vy: -120 - Math.random() * 80, life: 0.5, max: 0.5, size: 3, color: "#bfe8ff", grav: 600, shape: "dot" });
+    }
+    if (deep && Math.random() < dt * 4) {
+      this.particles.push({ x: p.x + (Math.random() - 0.5) * 20, y: p.y - R, vx: 0, vy: -60, life: 1.2, max: 1.2, size: 3 + Math.random() * 3, color: "#e6f7ff", grav: -20, shape: "ring" });
+    }
+    p.inDeep = deep;
+    p.inShallow = shallow;
+
+    // Thorns
+    for (const t of l.thorns) {
+      const top = t.dir === "down" ? t.y : t.y - 14;
+      if (circleRect(p.x, p.y, R - 3, t.x + 3, top, t.w - 6, 14)) {
+        this.hurt("thorns");
+        return;
+      }
+    }
+
+    // Enemies
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const ex = e.x - e.w / 2, ey = e.y - e.h;
+      if (!circleRect(p.x, p.y, R - 2, ex + 3, ey + 2, e.w - 6, e.h - 2)) continue;
+      const fromAbove = p.vy > 0 && p.y < ey + 6;
+      if (fromAbove && e.kind !== "spiky" && p.form !== "balloon") {
+        e.alive = false;
+        e.deadT = 0;
+        p.vy = -520;
+        p.jumpCut = false;
+        this.addScore(SCORE.stomp, e.x, ey);
+        audio.play("stomp");
+        this.burst(e.x, e.y - e.h / 2, 10, e.kind === "bug" ? "#ff9f43" : "#3ddbb5", "dot", 220);
+      } else {
+        this.hurt("enemy");
+        return;
+      }
+    }
+
+    // Springs
+    l.springs.forEach((s, i) => {
+      if (p.vy >= -50 && Math.abs(p.x - s.x) < 26 && p.y + R > s.y - 22 && p.y + R < s.y + 4) {
+        const mult = p.form === "stone" ? 0.78 : p.form === "balloon" ? 0.55 : 1;
+        p.vy = -SPRING_POWER[s.power] * mult;
+        p.onGround = false;
+        p.ground = null;
+        p.jumpCut = false;
+        p.coyote = 0;
+        p.y = s.y - 22 - R;
+        p.sx = 0.7;
+        p.sy = 1.35;
+        this.springAnim[i] = 1;
+        audio.play("spring");
+      }
+    });
+
+    // Collectibles
+    l.eggs.forEach((e, i) => {
+      if (this.eggsTaken[i]) return;
+      if (dist2(p.x, p.y, e.x, e.y) < (R + 16) ** 2) {
+        this.eggsTaken[i] = true;
+        this.addScore(SCORE.egg, e.x, e.y);
+        audio.play("egg");
+        this.burst(e.x, e.y, 12, "#fff3b0", "star", 160);
+      }
+    });
+    l.stars.forEach((s, i) => {
+      if (this.starsTaken[i]) return;
+      if (dist2(p.x, p.y, s.x, s.y) < (R + 18) ** 2) {
+        this.starsTaken[i] = true;
+        this.addScore(SCORE.star, s.x, s.y);
+        audio.play("star");
+        this.burst(s.x, s.y, 18, "#ffd23f", "star", 220);
+      }
+    });
+
+    // Checkpoints
+    l.checkpoints.forEach((c, i) => {
+      if (this.lastCheckpoint === i) return;
+      if (Math.abs(p.x - c.x) < 24 && p.y > c.y - 90 && p.y < c.y + 10) {
+        const first = !this.checkpointsOn[i];
+        this.checkpointsOn[i] = true;
+        if (first || this.lastCheckpoint !== i) {
+          this.lastCheckpoint = i;
+          if (first) {
+            audio.play("checkpoint");
+            this.toast("Checkpoint Saved!");
+            this.burst(c.x, c.y - 70, 14, "#7dff8a", "star", 160);
+          }
+        }
+      }
+    });
+
+    // Transformation stations
+    this.nearStation = null;
+    for (const s of l.stations) {
+      if (Math.abs(p.x - s.x) < 46 && Math.abs(p.y + R - s.y) < 60) this.nearStation = s;
+    }
+    const abilityPressed = this.input.ability && !this.prevAbility;
+    if (abilityPressed) {
+      if (this.nearStation) this.transform(transformAt(p.form, this.nearStation.form));
+      else audio.play("denied");
+    }
+
+    // Finish flag
+    const fl = l.flag;
+    if (p.x > fl.x - 14 && p.x < fl.x + 50 && p.y > fl.y - 170 && p.y < fl.y + 10) {
+      const got = this.eggsTaken.filter(Boolean).length;
+      if (canFinishLevel(got, l.requiredEggs)) {
+        this.win();
+      } else if (this.time - this.lastToast > 2.5) {
+        const n = eggsStillNeeded(got, l.requiredEggs);
+        this.toast(`Find ${n} more egg${n === 1 ? "" : "s"} first!`);
+        audio.play("denied");
+      }
+    }
+  }
+
+  private transform(to: Form) {
+    const p = this.player;
+    if (to === p.form) return;
+    p.form = to;
+    p.vy = Math.min(p.vy, 0);
+    p.sx = 1.4;
+    p.sy = 0.6;
+    audio.play("transform");
+    const col = to === "stone" ? "#b8b8c4" : to === "balloon" ? "#7fd8ff" : "#ff5a4f";
+    this.burst(p.x, p.y, 24, col, "star", 200);
+    const tips: Record<Form, string> = {
+      normal: "Red Ball! Quick and bouncy.",
+      stone: "Stone Ball! Heavy — sinks safely in deep water.",
+      balloon: "Balloon! Hold Jump to float up. Avoid sharp things!",
+    };
+    this.toast(tips[to]);
+  }
+
+  private hurt(_cause: string, force = false) {
+    const p = this.player;
+    if (p.dead > 0 || this.won) return;
+    const res = takeHit(this.lives, p.invuln > 0, force);
+    if (!res.applied) {
+      if (force) {
+        // Respawn without another life lost (already invulnerable).
+        this.spawnPlayer();
+        this.player.invuln = INVULNERABLE_SECONDS;
+        this.snapCamera();
+      }
+      return;
+    }
+    this.lives = res.lives;
+    p.dead = 1.1;
+    this.shake = 0.3;
+    audio.play(p.form === "balloon" ? "pop" : "hurt");
+    const col = p.form === "stone" ? "#a7a7b3" : p.form === "balloon" ? "#7fd8ff" : "#ff4d3d";
+    this.burst(p.x, p.y, 26, col, "shard", 320);
+    this.burst(p.x, p.y, 8, "#ffffff", "ring", 120);
+  }
+
+  private win() {
+    this.won = true;
+    this.wonT = 0;
+    this.player.vx = 0;
+    audio.play("victory");
+    audio.setRoll(0);
+    this.toast("Level Complete!");
+  }
+
+  private updateWin(dt: number) {
+    const p = this.player;
+    this.wonT += dt;
+    this.flagRaise = Math.min(1, this.flagRaise + dt * 1.2);
+    // Happy hops.
+    p.vy += 1800 * dt;
+    p.y += p.vy * dt;
+    const floorY = this.level.flag.y - R;
+    if (p.y >= floorY) {
+      p.y = floorY;
+      p.vy = -480;
+      p.sx = 1.3;
+      p.sy = 0.75;
+    }
+    p.rot += dt * 8;
+    p.sx += (1 - p.sx) * Math.min(1, dt * 10);
+    p.sy += (1 - p.sy) * Math.min(1, dt * 10);
+    const final = !!this.level.final;
+    if (Math.random() < dt * (final ? 6 : 3)) {
+      const x = this.level.flag.x + (Math.random() - 0.5) * this.viewW * 0.8;
+      const y = this.level.flag.y - 200 - Math.random() * 200;
+      const cols = ["#ff5a4f", "#ffd23f", "#4cc3ff", "#7dff8a", "#ff8fd1"];
+      this.burst(x, y, final ? 40 : 18, cols[Math.floor(Math.random() * cols.length)], "star", final ? 320 : 220);
+    }
+    const dur = final ? 4 : 2.4;
+    if (this.wonT >= dur && this.wonT - dt < dur) {
+      const l = this.level;
+      const eggs = this.eggsTaken.filter(Boolean).length;
+      const stars = this.starsTaken.filter(Boolean).length;
+      this.opts.onEvent({
+        type: "complete",
+        result: {
+          levelId: l.id,
+          eggs,
+          eggsTotal: l.eggs.length,
+          stars,
+          starsTotal: l.stars.length,
+          score: finalScore(this.score, this.lives),
+          lives: this.lives,
+          final,
+        },
+      });
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  private addScore(n: number, x: number, y: number) {
+    this.score += n;
+    this.floats.push({ x, y: y - 20, text: `+${n}`, life: 1 });
+  }
+
+  private toast(text: string) {
+    this.lastToast = this.time;
+    this.opts.onEvent({ type: "toast", text });
+  }
+
+  private splash(x: number, y: number) {
+    audio.play("splash");
+    for (let i = 0; i < 14; i++) {
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 220, vy: -150 - Math.random() * 260,
+        life: 0.7, max: 0.7, size: 3 + Math.random() * 3, color: "#bfe8ff", grav: 900, shape: "dot",
+      });
+    }
+  }
+
+  burst(x: number, y: number, n: number, color: string, shape: Particle["shape"], speed: number) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.4 + Math.random() * 0.6);
+      const life = 0.5 + Math.random() * 0.5;
+      this.particles.push({
+        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * 0.3, life, max: life,
+        size: shape === "star" ? 4 + Math.random() * 4 : 3 + Math.random() * 4, color,
+        grav: shape === "ring" ? -40 : 500, shape,
+      });
+    }
+  }
+
+  private updateFx(dt: number) {
+    for (const pt of this.particles) {
+      pt.life -= dt;
+      pt.vy += pt.grav * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    }
+    this.particles = this.particles.filter((pt) => pt.life > 0);
+    if (this.particles.length > 500) this.particles.splice(0, this.particles.length - 500);
+    for (const f of this.floats) {
+      f.life -= dt;
+      f.y -= 40 * dt;
+    }
+    this.floats = this.floats.filter((f) => f.life > 0);
+    this.springAnim = this.springAnim.map((v) => Math.max(0, v - dt * 3));
+    this.shake = Math.max(0, this.shake - dt);
+    const p = this.player;
+    if (this.opts.trail !== "none" && p.dead <= 0) {
+      this.trailPts.push({ x: p.x, y: p.y, life: 0.35 });
+    }
+    for (const t of this.trailPts) t.life -= dt;
+    this.trailPts = this.trailPts.filter((t) => t.life > 0);
+  }
+
+  private camTarget() {
+    const p = this.player;
+    const tx = p.x - this.viewW * 0.42 + Math.max(-80, Math.min(80, p.vx * 0.25));
+    const ty = p.y - this.viewH * 0.58;
+    return { x: tx, y: ty };
+  }
+
+  private clampCam(c: { x: number; y: number }) {
+    const l = this.level;
+    c.x = Math.max(0, Math.min(l.width - this.viewW, c.x));
+    if (l.width < this.viewW) c.x = (l.width - this.viewW) / 2;
+    const minY = Math.min(0, l.height - this.viewH);
+    c.y = Math.max(minY, Math.min(l.height - this.viewH, c.y));
+    return c;
+  }
+
+  private snapCamera() {
+    if (!this.player) return;
+    this.cam = this.clampCam(this.camTarget());
+  }
+
+  private updateCamera(dt: number) {
+    const t = this.camTarget();
+    const k = Math.min(1, dt * 6);
+    this.cam.x += (t.x - this.cam.x) * k;
+    this.cam.y += (t.y - this.cam.y) * Math.min(1, dt * 4);
+    this.clampCam(this.cam);
+  }
+
+  private emitHud() {
+    const hud: HudState = {
+      lives: this.lives,
+      eggs: this.eggsTaken.filter(Boolean).length,
+      eggsRequired: this.level.requiredEggs,
+      eggsTotal: this.level.eggs.length,
+      stars: this.starsTaken.filter(Boolean).length,
+      starsTotal: this.level.stars.length,
+      score: this.score,
+      form: this.player.form,
+      stationForm: this.nearStation && !this.won && this.player.dead <= 0 ? transformAt(this.player.form, this.nearStation.form) : null,
+    };
+    if (hud.stationForm === hud.form) hud.stationForm = null;
+    const key = JSON.stringify(hud);
+    if (key !== this.hudKey) {
+      this.hudKey = key;
+      this.opts.onHud(hud);
+    }
+  }
+
+  private draw() {
+    render(this);
+  }
+}
+
+function overlap(p: { x: number; y: number }, b: Box) {
+  return p.x + R > b.x && p.x - R < b.x + b.w && p.y + R > b.y && p.y - R < b.y + b.h;
+}
+
+function dist2(ax: number, ay: number, bx: number, by: number) {
+  return (ax - bx) ** 2 + (ay - by) ** 2;
+}
+
+function circleRect(cx: number, cy: number, r: number, x: number, y: number, w: number, h: number) {
+  const nx = Math.max(x, Math.min(cx, x + w));
+  const ny = Math.max(y, Math.min(cy, y + h));
+  return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+}
+
+export { GY };
