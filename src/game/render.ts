@@ -96,8 +96,10 @@ export function render(e: Engine) {
     ctx.globalAlpha = a;
     ctx.fillStyle = pt.color;
     ctx.strokeStyle = pt.color;
-    if (pt.shape === "star") starPath(ctx, pt.x, pt.y, pt.size, pt.size * 0.45, 5, t * 4), ctx.fill();
-    else if (pt.shape === "ring") {
+    if (pt.shape === "star") {
+      starPath(ctx, pt.x, pt.y, pt.size, pt.size * 0.45, 5, t * 4);
+      ctx.fill();
+    } else if (pt.shape === "ring") {
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
