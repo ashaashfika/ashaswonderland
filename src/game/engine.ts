@@ -247,7 +247,7 @@ export class Engine {
   }
 
   private spawnPlayer() {
-    const cp = this.lastCheckpoint >= 0 ? this.level.checkpoints[this.lastCheckpoint] : this.level.start;
+    const cp = (this.lastCheckpoint >= 0 ? this.level.checkpoints[this.lastCheckpoint] : undefined) ?? this.level.start;
     this.player = {
       x: cp.x, y: cp.y - R - 1, vx: 0, vy: 0, form: "normal", onGround: false, ground: null,
       coyote: 0, jumpBuffer: 0, jumpCut: false, swimJump: false, rot: 0, sx: 1, sy: 1,
@@ -837,7 +837,7 @@ export class Engine {
       const x = this.level.flag.x + (Math.random() - 0.5) * this.viewW * 0.8;
       const y = this.level.flag.y - 200 - Math.random() * 200;
       const cols = ["#ff5a4f", "#ffd23f", "#4cc3ff", "#7dff8a", "#ff8fd1"];
-      this.burst(x, y, final ? 40 : 18, cols[Math.floor(Math.random() * cols.length)], "star", final ? 320 : 220);
+      this.burst(x, y, final ? 40 : 18, cols[Math.floor(Math.random() * cols.length)] ?? "#ffd23f", "star", final ? 320 : 220);
     }
     const dur = final ? 4 : 2.4;
     if (this.wonT >= dur && this.wonT - dt < dur) {

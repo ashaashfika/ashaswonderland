@@ -51,8 +51,8 @@ export function render(e: Engine) {
   for (const b of e.statics) if (vis(b.x, b.w)) drawSolid(ctx, b, l.theme);
   for (const sg of l.signs) if (vis(sg.x - 60, 120)) drawSign(ctx, sg.x, sg.y, sg.text);
   l.thorns.forEach((th) => vis(th.x, th.w) && drawThorns(ctx, th.x, th.y, th.w, th.dir ?? "up"));
-  l.springs.forEach((sp, i) => vis(sp.x - 30, 60) && drawSpring(ctx, sp.x, sp.y, sp.power, e.springAnim[i]));
-  l.checkpoints.forEach((c, i) => vis(c.x - 30, 60) && drawCheckpoint(ctx, c.x, c.y, e.checkpointsOn[i], e.lastCheckpoint === i, t));
+  l.springs.forEach((sp, i) => vis(sp.x - 30, 60) && drawSpring(ctx, sp.x, sp.y, sp.power, e.springAnim[i] ?? 0));
+  l.checkpoints.forEach((c, i) => vis(c.x - 30, 60) && drawCheckpoint(ctx, c.x, c.y, !!e.checkpointsOn[i], e.lastCheckpoint === i, t));
   l.stations.forEach((st) => vis(st.x - 40, 80) && drawStation(ctx, st.x, st.y, st.form, t, e.nearStation === st));
   if (vis(l.flag.x - 40, 120)) drawFlag(ctx, l.flag.x, l.flag.y, t, e.flagRaise);
   l.eggs.forEach((eg, i) => !e.eggsTaken[i] && vis(eg.x - 20, 40) && drawEgg(ctx, eg.x, eg.y, t, i, !!eg.hidden));

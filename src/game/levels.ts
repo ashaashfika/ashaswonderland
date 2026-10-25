@@ -162,7 +162,7 @@ function decorate(l: LevelDef): DecoDef[] {
   const rand = seeded(l.id * 977 + 13);
   const set = DECO_SETS[l.theme];
   const decos: DecoDef[] = [];
-  const busy = [
+  const busy: [number, number][] = [
     ...l.thorns.map((t) => [t.x - 10, t.x + t.w + 10]),
     ...l.springs.map((s) => [s.x - 40, s.x + 40]),
     ...l.stations.map((s) => [s.x - 40, s.x + 40]),
@@ -173,7 +173,7 @@ function decorate(l: LevelDef): DecoDef[] {
     if (s.oneWay || s.kind === "ice" || s.w < 70) continue;
     let x = s.x + 20 + rand() * 40;
     while (x < s.x + s.w - 20) {
-      const kind = set[Math.floor(rand() * set.length)];
+      const kind = set[Math.floor(rand() * set.length)] ?? "flower";
       const big = kind === "tree" || kind === "pine";
       const blocked = busy.some(([a, b]) => x > a && x < b);
       const tall = big && (s.w < 220 || s.h < 100);

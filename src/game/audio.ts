@@ -48,7 +48,7 @@ class GameAudio {
   private musicTimer: number | null = null;
   private musicStep = 0;
   private nextNoteTime = 0;
-  private melody = MELODIES.menu;
+  private melody: number[] = MELODIES["menu"]!;
   private tempo = 112;
   private last: Partial<Record<Sfx, number>> = {};
   settings: AudioSettings = { music: 0.5, sfx: 0.8, muted: false };
@@ -223,7 +223,7 @@ class GameAudio {
 
   startMusic(theme: string) {
     if (!this.ctx) return;
-    const melody = MELODIES[theme] ?? MELODIES.field;
+    const melody = MELODIES[theme] ?? MELODIES["field"]!;
     if (this.musicTimer !== null && this.melody === melody) return;
     this.stopMusic();
     this.melody = melody;
@@ -245,10 +245,10 @@ class GameAudio {
     while (this.nextNoteTime < ctx.currentTime + 0.25) {
       const i = this.musicStep % this.melody.length;
       const delay = Math.max(0, this.nextNoteTime - ctx.currentTime);
-      const n = this.melody[i];
+      const n = this.melody[i] ?? 0;
       if (n) this.tone(NOTE(n), step * 1.6, { type: "triangle", vol: 0.22, delay, out: this.musicGain });
       if (i % 8 === 0) {
-        const bass = BASS[Math.floor(i / 8) % BASS.length];
+        const bass = BASS[Math.floor(i / 8) % BASS.length] ?? 48;
         this.tone(NOTE(bass), step * 3.5, { type: "sine", vol: 0.3, delay, out: this.musicGain });
         this.tone(NOTE(bass + 12), step * 3, { type: "sine", vol: 0.08, delay, out: this.musicGain });
       }
@@ -260,8 +260,8 @@ class GameAudio {
 }
 
 function bassChord(i: number) {
-  const root = BASS[Math.floor(i / 8) % BASS.length] + 24;
-  return root + [0, 7, 12, 7][(i / 2) % 4];
+  const root = (BASS[Math.floor(i / 8) % BASS.length] ?? 48) + 24;
+  return root + ([0, 7, 12, 7][(i / 2) % 4] ?? 0);
 }
 
 export const audio = new GameAudio();

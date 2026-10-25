@@ -23,7 +23,7 @@ type Overlay = null | "pause" | "gameover" | "complete";
 const FORM_NAME: Record<Form, string> = { normal: "Red Ball", stone: "Stone Ball", balloon: "Balloon" };
 
 export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext, onMenu, onLevels }: Props) {
-  const level = LEVELS[levelIndex];
+  const level = LEVELS[levelIndex] ?? LEVELS[0]!;
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
