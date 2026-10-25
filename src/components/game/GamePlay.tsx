@@ -279,7 +279,7 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
           <div className="mb-4 grid grid-cols-3 gap-2 text-center">
             <Stat icon={<Egg className="h-6 w-6 fill-egg text-secondary-shade" />} label="Eggs" value={`${result.eggs}/${result.eggsTotal}`} />
             <Stat icon={<Star className="h-6 w-6 fill-star text-secondary-shade" />} label="Stars" value={`${result.stars}/${result.starsTotal}`} />
-            <Stat icon={<Heart className="h-6 w-6 fill-heart text-heart" />} label="Score" value={String(result.score)} />
+            <Stat icon={<Trophy className="h-6 w-6 fill-star text-secondary-shade" />} label="Score" value={String(result.score)} />
           </div>
           {result.final && (
             <p className="mb-4 text-center text-sm text-muted-foreground">
@@ -338,7 +338,6 @@ function TouchButton({ children, label, onChange, className = "" }: { children: 
       onPointerEnter={(e) => {
         if (e.buttons > 0 || e.pointerType === "touch") set(true);
       }}
-      onLostPointerCapture={() => undefined}
     >
       {children}
     </button>
