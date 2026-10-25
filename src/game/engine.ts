@@ -143,6 +143,7 @@ export class Engine {
   opts: EngineOptions;
   input: Input = { left: false, right: false, jump: false, ability: false };
   private prevJump = false;
+  private jumpEdge = false;
   private prevAbility = false;
 
   statics: Box[] = [];
@@ -341,6 +342,7 @@ export class Engine {
         p.x += p.ground.dx;
         p.y += p.ground.dy;
       }
+      this.jumpEdge = this.input.jump && !this.prevJump;
       const steps = Math.ceil(dt / (1 / 120));
       const h = dt / steps;
       for (let i = 0; i < steps && p.dead <= 0 && !this.won; i++) this.updatePlayer(h);
@@ -504,7 +506,8 @@ export class Engine {
     }
 
     // Jumping
-    const jumpPressed = inp.jump && !this.prevJump;
+    const jumpPressed = this.jumpEdge;
+    this.jumpEdge = false;
     if (jumpPressed) p.jumpBuffer = 0.13;
     else p.jumpBuffer -= dt;
     p.coyote = p.onGround ? 0.1 : p.coyote - dt;
@@ -576,8 +579,8 @@ export class Engine {
         p.y = b.y - R;
         p.onGround = true;
         p.ground = b;
-        if (!wasGround && impact > 260) this.land(impact);
         p.vy = 0;
+        if (!wasGround && impact > 260) this.land(impact);
       } else if (!b.oneWay && p.vy < 0) {
         p.y = b.y + b.h + R;
         p.vy = 0;
