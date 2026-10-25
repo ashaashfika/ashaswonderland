@@ -18,7 +18,7 @@ class LevelBuilder {
   l: LevelDef;
   private defaultKind: SolidKind;
 
-  constructor(id: number, name: string, subtitle: string, theme: Theme, width: number) {
+  constructor(id: number, name: string, subtitle: string, theme: Theme, width: number, height = LH) {
     this.defaultKind = theme === "cave" ? "rock" : "grass";
     this.l = {
       id,
@@ -26,7 +26,7 @@ class LevelBuilder {
       subtitle,
       theme,
       width,
-      height: LH,
+      height,
       start: { x: 120, y: GY },
       flag: { x: width - 200, y: GY },
       solids: [],
@@ -54,7 +54,7 @@ class LevelBuilder {
       x: x1,
       y: top,
       w: x2 - x1,
-      h: LH - top + 80,
+      h: this.l.height - top + 80,
       kind: kind ?? this.defaultKind,
     });
     return this;
@@ -339,6 +339,7 @@ function level4() {
     "Become stone to cross deep water",
     "river",
     5100,
+    1120,
   );
   b.start(120)
     .ground(0, 400)
@@ -367,12 +368,12 @@ function level4() {
     .station(1630, "normal")
     .checkpoint(1720)
     .egg(1820, GY - 40)
-    .water(1900, GY + 50, 150, LH - GY, true)
+    .water(1900, GY + 50, 150, 1120 - GY, true)
     .egg(1975, GY - 130)
     .ground(2050, 2600)
     .enemy("bug", 2200, 2450)
     .egg(2330, GY - 40)
-    .water(2600, GY + 40, 400, LH - GY, true)
+    .water(2600, GY + 40, 400, 1120 - GY, true)
     .moving(2620, GY - 10, 120, 240, 0, 4.2)
     .egg(2800, GY - 70)
     .ground(3000, 3400)

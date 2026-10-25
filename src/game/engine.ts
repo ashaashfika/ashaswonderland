@@ -678,6 +678,11 @@ export class Engine {
       p.x = R;
       p.vx = 0;
     }
+    // The top of the world acts as a soft ceiling.
+    if (p.y < R) {
+      p.y = R;
+      if (p.vy < 0) p.vy = 0;
+    }
     if (p.x > this.level.width - R) {
       p.x = this.level.width - R;
       p.vx = 0;
