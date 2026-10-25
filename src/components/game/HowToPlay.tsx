@@ -7,11 +7,26 @@ interface Props {
 }
 
 const TIPS: { title: string; text: string }[] = [
-  { title: "Move & jump", text: "Phone: tap the big arrow buttons and the jump button. Computer: arrow keys or A / D to roll, Space or Up to jump." },
-  { title: "Collect eggs", text: "Gather the eggs shown at the top, then reach the red flag. Stars give bonus points and unlock ball trails." },
-  { title: "Three lives", text: "Thorns, deep water, crushing stones and enemies cost a life. You restart from the last green checkpoint flag." },
-  { title: "Defeat bugs", text: "Land on bugs and jelly bouncers from above. Never touch the purple spiky ones!" },
-  { title: "Change form", text: "Stand next to a glowing station and press the ✦ button (or E). Stone Ball sinks safely through deep water. Balloon floats up while you hold jump." },
+  {
+    title: "Move & jump",
+    text: "Phone: tap the big arrow buttons and the jump button. Computer: arrow keys or A / D to roll, Space or Up to jump.",
+  },
+  {
+    title: "Collect eggs",
+    text: "Gather the eggs shown at the top, then reach the red flag. Stars give bonus points and unlock ball trails.",
+  },
+  {
+    title: "Three lives",
+    text: "Thorns, deep water, crushing stones and enemies cost a life. You restart from the last green checkpoint flag.",
+  },
+  {
+    title: "Defeat bugs",
+    text: "Land on bugs and jelly bouncers from above. Never touch the purple spiky ones!",
+  },
+  {
+    title: "Change form",
+    text: "Stand next to a glowing station and press the ✦ button (or E). Stone Ball sinks safely through deep water. Balloon floats up while you hold jump.",
+  },
   { title: "Pause", text: "Tap the pause button, or press Esc / P on a keyboard." },
 ];
 
@@ -20,7 +35,11 @@ export function HowToPlay({ onBack, onPlay }: Props) {
     <ScreenShell>
       <div className="game-panel w-full max-w-2xl animate-pop-in p-5 sm:p-7">
         <div className="mb-4 flex items-center gap-3">
-          <button className="candy-btn candy-sun h-11 w-11 shrink-0" onClick={onBack} aria-label="Back">
+          <button
+            className="candy-btn candy-sun h-11 w-11 shrink-0"
+            onClick={onBack}
+            aria-label="Back"
+          >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h2 className="text-3xl font-bold">How to Play</h2>

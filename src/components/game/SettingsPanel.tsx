@@ -24,7 +24,11 @@ export function SettingsPanel({ settings, progress, onChange, onBack }: Props) {
     <ScreenShell>
       <div className="game-panel w-full max-w-md animate-pop-in p-5 sm:p-7">
         <div className="mb-5 flex items-center gap-3">
-          <button className="candy-btn candy-sun h-11 w-11 shrink-0" onClick={onBack} aria-label="Back">
+          <button
+            className="candy-btn candy-sun h-11 w-11 shrink-0"
+            onClick={onBack}
+            aria-label="Back"
+          >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h2 className="text-3xl font-bold">Settings</h2>
@@ -34,7 +38,9 @@ export function SettingsPanel({ settings, progress, onChange, onBack }: Props) {
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Sparkles className="h-5 w-5 text-secondary-shade" /> Ball style
           </h3>
-          <p className="mb-3 text-sm text-muted-foreground">Collect stars to unlock trails. You have {stars} ★</p>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Collect stars to unlock trails. You have {stars} ★
+          </p>
           <div className="grid grid-cols-3 gap-3">
             {TRAILS.map((t) => {
               const need = TRAIL_UNLOCKS[t.id];

@@ -11,15 +11,7 @@ import {
   takeHit,
   transformAt,
 } from "./rules";
-import type {
-  EngineEvent,
-  Form,
-  HudState,
-  LevelDef,
-  SolidKind,
-  StationDef,
-  Trail,
-} from "./types";
+import type { EngineEvent, Form, HudState, LevelDef, SolidKind, StationDef, Trail } from "./types";
 
 export const R = 18;
 export const VIEW_H = 540;
@@ -35,10 +27,42 @@ interface FormPhys {
 }
 
 const PHYS: Record<Form | "stoneWater", FormPhys> = {
-  normal: { maxSpeed: 300, accel: 1500, airAccel: 1050, friction: 1700, gravity: 1800, jump: 720, maxFall: 950 },
-  stone: { maxSpeed: 190, accel: 900, airAccel: 650, friction: 1500, gravity: 2300, jump: 560, maxFall: 1100 },
-  stoneWater: { maxSpeed: 150, accel: 700, airAccel: 600, friction: 900, gravity: 600, jump: 360, maxFall: 170 },
-  balloon: { maxSpeed: 230, accel: 900, airAccel: 800, friction: 900, gravity: 420, jump: 260, maxFall: 130 },
+  normal: {
+    maxSpeed: 300,
+    accel: 1500,
+    airAccel: 1050,
+    friction: 1700,
+    gravity: 1800,
+    jump: 720,
+    maxFall: 950,
+  },
+  stone: {
+    maxSpeed: 190,
+    accel: 900,
+    airAccel: 650,
+    friction: 1500,
+    gravity: 2300,
+    jump: 560,
+    maxFall: 1100,
+  },
+  stoneWater: {
+    maxSpeed: 150,
+    accel: 700,
+    airAccel: 600,
+    friction: 900,
+    gravity: 600,
+    jump: 360,
+    maxFall: 170,
+  },
+  balloon: {
+    maxSpeed: 230,
+    accel: 900,
+    airAccel: 800,
+    friction: 900,
+    gravity: 420,
+    jump: 260,
+    maxFall: 130,
+  },
 };
 
 const SPRING_POWER = { 1: 900, 2: 1100, 3: 1350 } as const;
@@ -203,12 +227,34 @@ export class Engine {
   // -------------------------------------------------------------------------
   reset() {
     const l = this.level;
-    const mk = (x: number, y: number, w: number, h: number, kind: SolidKind, oneWay = false): Box => ({
-      x, y, w, h, kind, oneWay, dx: 0, dy: 0, prevY: y,
+    const mk = (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      kind: SolidKind,
+      oneWay = false,
+    ): Box => ({
+      x,
+      y,
+      w,
+      h,
+      kind,
+      oneWay,
+      dx: 0,
+      dy: 0,
+      prevY: y,
     });
     this.statics = l.solids.map((s) => mk(s.x, s.y, s.w, s.h, s.kind, !!s.oneWay));
-    this.platforms = l.moving.map((def) => ({ def, box: mk(def.x, def.y, def.w, 18, "wood", true) }));
-    this.swings = l.swings.map((def) => ({ def, angle: 0, box: mk(def.px - def.w / 2, def.py + def.len, def.w, 18, "wood", true) }));
+    this.platforms = l.moving.map((def) => ({
+      def,
+      box: mk(def.x, def.y, def.w, 18, "wood", true),
+    }));
+    this.swings = l.swings.map((def) => ({
+      def,
+      angle: 0,
+      box: mk(def.px - def.w / 2, def.py + def.len, def.w, 18, "wood", true),
+    }));
     this.stones = l.stones.map((def) => ({ def, box: mk(def.x, def.y, def.w, def.h, "rock") }));
     this.crushers = l.crushers.map((c) => ({
       box: mk(c.x, c.y, c.w, c.h, "rock"),
@@ -223,8 +269,18 @@ export class Engine {
       const w = e.kind === "bouncer" ? 40 : e.kind === "spiky" ? 40 : 38;
       const h = e.kind === "bouncer" ? 34 : e.kind === "spiky" ? 28 : 24;
       return {
-        kind: e.kind, x: e.x, y: e.y, baseY: e.y, minX: e.minX, maxX: e.maxX,
-        vx: e.kind === "spiky" ? 45 : 65, w, h, alive: true, deadT: 0, t: Math.random() * 3,
+        kind: e.kind,
+        x: e.x,
+        y: e.y,
+        baseY: e.y,
+        minX: e.minX,
+        maxX: e.maxX,
+        vx: e.kind === "spiky" ? 45 : 65,
+        w,
+        h,
+        alive: true,
+        deadT: 0,
+        t: Math.random() * 3,
       };
     });
     this.springAnim = l.springs.map(() => 0);
@@ -247,11 +303,29 @@ export class Engine {
   }
 
   private spawnPlayer() {
-    const cp = (this.lastCheckpoint >= 0 ? this.level.checkpoints[this.lastCheckpoint] : undefined) ?? this.level.start;
+    const cp =
+      (this.lastCheckpoint >= 0 ? this.level.checkpoints[this.lastCheckpoint] : undefined) ??
+      this.level.start;
     this.player = {
-      x: cp.x, y: cp.y - R - 1, vx: 0, vy: 0, form: "normal", onGround: false, ground: null,
-      coyote: 0, jumpBuffer: 0, jumpCut: false, swimJump: false, rot: 0, sx: 1, sy: 1,
-      invuln: 0, dead: 0, inDeep: false, inShallow: false, wobble: 0,
+      x: cp.x,
+      y: cp.y - R - 1,
+      vx: 0,
+      vy: 0,
+      form: "normal",
+      onGround: false,
+      ground: null,
+      coyote: 0,
+      jumpBuffer: 0,
+      jumpCut: false,
+      swimJump: false,
+      rot: 0,
+      sx: 1,
+      sy: 1,
+      invuln: 0,
+      dead: 0,
+      inDeep: false,
+      inShallow: false,
+      wobble: 0,
     };
   }
 
@@ -363,30 +437,35 @@ export class Engine {
     const t = this.time;
     for (const pl of this.platforms) {
       const d = pl.def;
-      const k = (1 - Math.cos(((t / d.period) + (d.phase ?? 0)) * Math.PI * 2)) / 2;
+      const k = (1 - Math.cos((t / d.period + (d.phase ?? 0)) * Math.PI * 2)) / 2;
       const nx = d.x + d.dx * k;
       const ny = d.y + d.dy * k;
       this.moveBox(pl.box, nx, ny);
     }
     for (const s of this.swings) {
       const d = s.def;
-      s.angle = Math.sin(((t / d.period) + (d.phase ?? 0)) * Math.PI * 2) * d.amp;
+      s.angle = Math.sin((t / d.period + (d.phase ?? 0)) * Math.PI * 2) * d.amp;
       const cx = d.px + Math.sin(s.angle) * d.len;
       const cy = d.py + Math.cos(s.angle) * d.len;
       this.moveBox(s.box, cx - d.w / 2, cy);
     }
     for (const s of this.stones) {
       const d = s.def;
-      const k = (1 - Math.cos(((t / d.period) + (d.phase ?? 0)) * Math.PI * 2)) / 2;
+      const k = (1 - Math.cos((t / d.period + (d.phase ?? 0)) * Math.PI * 2)) / 2;
       this.moveBox(s.box, d.x + d.dx * k, d.y + d.dy * k);
       this.pushPlayer(s.box);
     }
     for (const c of this.crushers) {
       c.t += dt;
       let y = c.box.y;
-      if (c.phase === "up" && c.t > c.wait) { c.phase = "shake"; c.t = 0; }
-      else if (c.phase === "shake" && c.t > 0.55) { c.phase = "fall"; c.t = 0; c.vy = 0; }
-      else if (c.phase === "fall") {
+      if (c.phase === "up" && c.t > c.wait) {
+        c.phase = "shake";
+        c.t = 0;
+      } else if (c.phase === "shake" && c.t > 0.55) {
+        c.phase = "fall";
+        c.t = 0;
+        c.vy = 0;
+      } else if (c.phase === "fall") {
         c.vy += 2600 * dt;
         y += c.vy * dt;
         if (y >= c.topY + c.drop) {
@@ -397,23 +476,38 @@ export class Engine {
           if (this.onScreen(c.box.x)) audio.play("stone");
           this.burst(c.box.x + c.box.w / 2, y + c.box.h, 10, "#b9a58f", "dot", 180);
         }
-      } else if (c.phase === "down" && c.t > 0.8) { c.phase = "rise"; c.t = 0; }
-      else if (c.phase === "rise") {
+      } else if (c.phase === "down" && c.t > 0.8) {
+        c.phase = "rise";
+        c.t = 0;
+      } else if (c.phase === "rise") {
         y -= 110 * dt;
-        if (y <= c.topY) { y = c.topY; c.phase = "up"; c.t = 0; }
+        if (y <= c.topY) {
+          y = c.topY;
+          c.phase = "up";
+          c.t = 0;
+        }
       }
       this.moveBox(c.box, c.box.x, y);
       this.pushPlayer(c.box);
     }
     for (const e of this.enemies) {
       e.t += dt;
-      if (!e.alive) { e.deadT += dt; continue; }
+      if (!e.alive) {
+        e.deadT += dt;
+        continue;
+      }
       if (e.kind === "bouncer") {
         e.y = e.baseY - Math.abs(Math.sin(e.t * 2.2)) * 120;
       } else {
         e.x += e.vx * dt;
-        if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
-        if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
+        if (e.x < e.minX) {
+          e.x = e.minX;
+          e.vx = Math.abs(e.vx);
+        }
+        if (e.x > e.maxX) {
+          e.x = e.maxX;
+          e.vx = -Math.abs(e.vx);
+        }
       }
     }
   }
@@ -435,7 +529,10 @@ export class Engine {
     const p = this.player;
     if (p.dead > 0 || this.won) return;
     if (p.ground === b && p.onGround) return; // riding on top, carried separately
-    const l = p.x - R, r = p.x + R, t = p.y - R, bt = p.y + R;
+    const l = p.x - R,
+      r = p.x + R,
+      t = p.y - R,
+      bt = p.y + R;
     if (r <= b.x || l >= b.x + b.w || bt <= b.y || t >= b.y + b.h) return;
     const pushL = r - b.x;
     const pushR = b.x + b.w - l;
@@ -461,7 +558,12 @@ export class Engine {
     const s = 4;
     for (const w of this.statics) {
       if (w.oneWay) continue;
-      if (p.x + R - s > w.x && p.x - R + s < w.x + w.w && p.y + R - s > w.y && p.y - R + s < w.y + w.h) {
+      if (
+        p.x + R - s > w.x &&
+        p.x - R + s < w.x + w.w &&
+        p.y + R - s > w.y &&
+        p.y - R + s < w.y + w.h
+      ) {
         this.hurt("crush");
         return;
       }
@@ -561,8 +663,14 @@ export class Engine {
       else p.x = b.x + b.w + R + 0.01;
       p.vx = 0;
     }
-    if (p.x < R) { p.x = R; p.vx = 0; }
-    if (p.x > this.level.width - R) { p.x = this.level.width - R; p.vx = 0; }
+    if (p.x < R) {
+      p.x = R;
+      p.vx = 0;
+    }
+    if (p.x > this.level.width - R) {
+      p.x = this.level.width - R;
+      p.vx = 0;
+    }
 
     // Move Y
     const prevBottom = p.y + R;
@@ -599,7 +707,10 @@ export class Engine {
 
   private blockedAbove(solids: Box[], top: number) {
     const p = this.player;
-    return solids.some((b) => !b.oneWay && p.x + R > b.x && p.x - R < b.x + b.w && b.y + b.h > top && b.y < top + 2 * R);
+    return solids.some(
+      (b) =>
+        !b.oneWay && p.x + R > b.x && p.x - R < b.x + b.w && b.y + b.h > top && b.y < top + 2 * R,
+    );
   }
 
   private land(impact: number) {
@@ -650,10 +761,32 @@ export class Engine {
       if (deep && p.vy > 0) p.vy *= 0.35;
     }
     if (shallow && p.onGround && Math.abs(p.vx) > 60 && Math.random() < dt * 14) {
-      this.particles.push({ x: p.x - Math.sign(p.vx) * 12, y: p.y + R - 6, vx: -p.vx * 0.2 + (Math.random() - 0.5) * 60, vy: -120 - Math.random() * 80, life: 0.5, max: 0.5, size: 3, color: "#bfe8ff", grav: 600, shape: "dot" });
+      this.particles.push({
+        x: p.x - Math.sign(p.vx) * 12,
+        y: p.y + R - 6,
+        vx: -p.vx * 0.2 + (Math.random() - 0.5) * 60,
+        vy: -120 - Math.random() * 80,
+        life: 0.5,
+        max: 0.5,
+        size: 3,
+        color: "#bfe8ff",
+        grav: 600,
+        shape: "dot",
+      });
     }
     if (deep && Math.random() < dt * 4) {
-      this.particles.push({ x: p.x + (Math.random() - 0.5) * 20, y: p.y - R, vx: 0, vy: -60, life: 1.2, max: 1.2, size: 3 + Math.random() * 3, color: "#e6f7ff", grav: -20, shape: "ring" });
+      this.particles.push({
+        x: p.x + (Math.random() - 0.5) * 20,
+        y: p.y - R,
+        vx: 0,
+        vy: -60,
+        life: 1.2,
+        max: 1.2,
+        size: 3 + Math.random() * 3,
+        color: "#e6f7ff",
+        grav: -20,
+        shape: "ring",
+      });
     }
     p.inDeep = deep;
     p.inShallow = shallow;
@@ -670,7 +803,8 @@ export class Engine {
     // Enemies
     for (const e of this.enemies) {
       if (!e.alive) continue;
-      const ex = e.x - e.w / 2, ey = e.y - e.h;
+      const ex = e.x - e.w / 2,
+        ey = e.y - e.h;
       if (!circleRect(p.x, p.y, R - 2, ex + 3, ey + 2, e.w - 6, e.h - 2)) continue;
       const fromAbove = p.vy > 0 && p.y < ey + 6;
       if (fromAbove && e.kind !== "spiky" && p.form !== "balloon") {
@@ -837,7 +971,14 @@ export class Engine {
       const x = this.level.flag.x + (Math.random() - 0.5) * this.viewW * 0.8;
       const y = this.level.flag.y - 200 - Math.random() * 200;
       const cols = ["#ff5a4f", "#ffd23f", "#4cc3ff", "#7dff8a", "#ff8fd1"];
-      this.burst(x, y, final ? 40 : 18, cols[Math.floor(Math.random() * cols.length)] ?? "#ffd23f", "star", final ? 320 : 220);
+      this.burst(
+        x,
+        y,
+        final ? 40 : 18,
+        cols[Math.floor(Math.random() * cols.length)] ?? "#ffd23f",
+        "star",
+        final ? 320 : 220,
+      );
     }
     const dur = final ? 4 : 2.4;
     if (this.wonT >= dur && this.wonT - dt < dur) {
@@ -875,8 +1016,16 @@ export class Engine {
     audio.play("splash");
     for (let i = 0; i < 14; i++) {
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 220, vy: -150 - Math.random() * 260,
-        life: 0.7, max: 0.7, size: 3 + Math.random() * 3, color: "#bfe8ff", grav: 900, shape: "dot",
+        x: x + (Math.random() - 0.5) * 30,
+        y,
+        vx: (Math.random() - 0.5) * 220,
+        vy: -150 - Math.random() * 260,
+        life: 0.7,
+        max: 0.7,
+        size: 3 + Math.random() * 3,
+        color: "#bfe8ff",
+        grav: 900,
+        shape: "dot",
       });
     }
   }
@@ -887,9 +1036,16 @@ export class Engine {
       const s = speed * (0.4 + Math.random() * 0.6);
       const life = 0.5 + Math.random() * 0.5;
       this.particles.push({
-        x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * 0.3, life, max: life,
-        size: shape === "star" ? 4 + Math.random() * 4 : 3 + Math.random() * 4, color,
-        grav: shape === "ring" ? -40 : 500, shape,
+        x,
+        y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - speed * 0.3,
+        life,
+        max: life,
+        size: shape === "star" ? 4 + Math.random() * 4 : 3 + Math.random() * 4,
+        color,
+        grav: shape === "ring" ? -40 : 500,
+        shape,
       });
     }
   }
@@ -957,7 +1113,10 @@ export class Engine {
       starsTotal: this.level.stars.length,
       score: this.score,
       form: this.player.form,
-      stationForm: this.nearStation && !this.won && this.player.dead <= 0 ? transformAt(this.player.form, this.nearStation.form) : null,
+      stationForm:
+        this.nearStation && !this.won && this.player.dead <= 0
+          ? transformAt(this.player.form, this.nearStation.form)
+          : null,
     };
     if (hud.stationForm === hud.form) hud.stationForm = null;
     const key = JSON.stringify(hud);

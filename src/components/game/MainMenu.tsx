@@ -27,13 +27,19 @@ export function MainMenu({ onPlay, onLevels, onSettings, onHowTo, hasProgress }:
             <Play className="h-7 w-7 fill-current" /> {hasProgress ? "Continue" : "Play"}
           </button>
           <div className="grid grid-cols-3 gap-3">
-            <button className="candy-btn candy-primary h-14 flex-col gap-0 text-xs" onClick={onLevels}>
+            <button
+              className="candy-btn candy-primary h-14 flex-col gap-0 text-xs"
+              onClick={onLevels}
+            >
               <LayoutGrid className="h-5 w-5" /> Levels
             </button>
             <button className="candy-btn candy-sky h-14 flex-col gap-0 text-xs" onClick={onHowTo}>
               <BookOpen className="h-5 w-5" /> How to
             </button>
-            <button className="candy-btn candy-sun h-14 flex-col gap-0 text-xs" onClick={onSettings}>
+            <button
+              className="candy-btn candy-sun h-14 flex-col gap-0 text-xs"
+              onClick={onSettings}
+            >
               <Settings className="h-5 w-5" /> Settings
             </button>
           </div>

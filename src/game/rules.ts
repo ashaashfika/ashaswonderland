@@ -45,7 +45,10 @@ export function unlockAfter(unlocked: number, levelIndex: number, totalLevels: n
 }
 
 /** Which form the ball becomes when using a station that offers `stationForm`. */
-export function transformAt(current: "normal" | "stone" | "balloon", stationForm: "normal" | "stone" | "balloon") {
+export function transformAt(
+  current: "normal" | "stone" | "balloon",
+  stationForm: "normal" | "stone" | "balloon",
+) {
   if (stationForm === "normal") return "normal" as const;
   return current === stationForm ? ("normal" as const) : stationForm;
 }

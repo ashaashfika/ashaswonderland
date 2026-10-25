@@ -14,7 +14,11 @@ export function LevelSelect({ progress, onPick, onBack }: Props) {
     <ScreenShell>
       <div className="game-panel w-full max-w-3xl animate-pop-in p-5 sm:p-7">
         <div className="mb-4 flex items-center gap-3">
-          <button className="candy-btn candy-sun h-11 w-11 shrink-0" onClick={onBack} aria-label="Back">
+          <button
+            className="candy-btn candy-sun h-11 w-11 shrink-0"
+            onClick={onBack}
+            aria-label="Back"
+          >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h2 className="text-3xl font-bold text-foreground">Choose a Level</h2>
@@ -30,9 +34,14 @@ export function LevelSelect({ progress, onPick, onBack }: Props) {
                 onClick={() => onPick(i)}
                 className={`candy-btn ${locked ? "candy-sky" : best ? "candy-primary" : "candy-accent"} h-auto flex-col gap-1 rounded-3xl px-2 py-4`}
               >
-                <span className="text-4xl leading-none">{locked ? <Lock className="h-9 w-9" /> : l.id}</span>
+                <span className="text-4xl leading-none">
+                  {locked ? <Lock className="h-9 w-9" /> : l.id}
+                </span>
                 <span className="text-sm leading-tight">{l.name}</span>
-                <span className="flex gap-0.5" aria-label={`${best?.stars ?? 0} of ${l.stars.length} stars`}>
+                <span
+                  className="flex gap-0.5"
+                  aria-label={`${best?.stars ?? 0} of ${l.stars.length} stars`}
+                >
                   {l.stars.map((_, si) => (
                     <Star
                       key={si}

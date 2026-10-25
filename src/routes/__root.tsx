@@ -79,12 +79,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+        content:
+          "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
       },
       { title: "Bouncy Ball – Greenfield Adventure" },
-      { name: "description", content: "A cheerful free platform game you can play in any phone or computer browser." },
+      {
+        name: "description",
+        content: "A cheerful free platform game you can play in any phone or computer browser.",
+      },
       { property: "og:title", content: "Bouncy Ball – Greenfield Adventure" },
-      { property: "og:description", content: "A cheerful free platform game you can play in any phone or computer browser." },
+      {
+        property: "og:description",
+        content: "A cheerful free platform game you can play in any phone or computer browser.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#5fb34c" },

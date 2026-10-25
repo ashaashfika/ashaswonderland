@@ -13,7 +13,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Bouncy Ball – Greenfield Adventure" },
       {
         property: "og:description",
-        content: "A cheerful platform adventure for everyone. Play free in your mobile or desktop browser.",
+        content:
+          "A cheerful platform adventure for everyone. Play free in your mobile or desktop browser.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

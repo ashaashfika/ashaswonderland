@@ -16,11 +16,51 @@ interface Palette {
 }
 
 const PALETTES: Record<Theme, Palette> = {
-  field: { skyTop: "#5bb8f5", skyBottom: "#d6f1ff", far: "#a9dcb0", mid: "#7cc967", near: "#5fb34c", sun: "#fff3a6", cloud: "#ffffff" },
-  forest: { skyTop: "#6cc4d9", skyBottom: "#e3f6dc", far: "#9cc9a4", mid: "#4f9a58", near: "#3d8248", sun: "#fff6c4", cloud: "#f4fff4" },
-  hills: { skyTop: "#7ab8f0", skyBottom: "#ffe2b8", far: "#c3d99a", mid: "#9cca6a", near: "#7cb553", sun: "#ffd98a", cloud: "#fff8ee" },
-  river: { skyTop: "#4fb2f0", skyBottom: "#dff5ff", far: "#9ecfd8", mid: "#6fbf7a", near: "#4ea867", sun: "#fff7b0", cloud: "#ffffff" },
-  cave: { skyTop: "#1e1b2e", skyBottom: "#3a3550", far: "#2c2840", mid: "#3b3552", near: "#4a4362", sun: null, cloud: "#ffffff" },
+  field: {
+    skyTop: "#5bb8f5",
+    skyBottom: "#d6f1ff",
+    far: "#a9dcb0",
+    mid: "#7cc967",
+    near: "#5fb34c",
+    sun: "#fff3a6",
+    cloud: "#ffffff",
+  },
+  forest: {
+    skyTop: "#6cc4d9",
+    skyBottom: "#e3f6dc",
+    far: "#9cc9a4",
+    mid: "#4f9a58",
+    near: "#3d8248",
+    sun: "#fff6c4",
+    cloud: "#f4fff4",
+  },
+  hills: {
+    skyTop: "#7ab8f0",
+    skyBottom: "#ffe2b8",
+    far: "#c3d99a",
+    mid: "#9cca6a",
+    near: "#7cb553",
+    sun: "#ffd98a",
+    cloud: "#fff8ee",
+  },
+  river: {
+    skyTop: "#4fb2f0",
+    skyBottom: "#dff5ff",
+    far: "#9ecfd8",
+    mid: "#6fbf7a",
+    near: "#4ea867",
+    sun: "#fff7b0",
+    cloud: "#ffffff",
+  },
+  cave: {
+    skyTop: "#1e1b2e",
+    skyBottom: "#3a3550",
+    far: "#2c2840",
+    mid: "#3b3552",
+    near: "#4a4362",
+    sun: null,
+    cloud: "#ffffff",
+  },
 };
 
 export function render(e: Engine) {
@@ -51,12 +91,24 @@ export function render(e: Engine) {
   for (const b of e.statics) if (vis(b.x, b.w)) drawSolid(ctx, b, l.theme);
   for (const sg of l.signs) if (vis(sg.x - 60, 120)) drawSign(ctx, sg.x, sg.y, sg.text);
   l.thorns.forEach((th) => vis(th.x, th.w) && drawThorns(ctx, th.x, th.y, th.w, th.dir ?? "up"));
-  l.springs.forEach((sp, i) => vis(sp.x - 30, 60) && drawSpring(ctx, sp.x, sp.y, sp.power, e.springAnim[i] ?? 0));
-  l.checkpoints.forEach((c, i) => vis(c.x - 30, 60) && drawCheckpoint(ctx, c.x, c.y, !!e.checkpointsOn[i], e.lastCheckpoint === i, t));
-  l.stations.forEach((st) => vis(st.x - 40, 80) && drawStation(ctx, st.x, st.y, st.form, t, e.nearStation === st));
+  l.springs.forEach(
+    (sp, i) => vis(sp.x - 30, 60) && drawSpring(ctx, sp.x, sp.y, sp.power, e.springAnim[i] ?? 0),
+  );
+  l.checkpoints.forEach(
+    (c, i) =>
+      vis(c.x - 30, 60) &&
+      drawCheckpoint(ctx, c.x, c.y, !!e.checkpointsOn[i], e.lastCheckpoint === i, t),
+  );
+  l.stations.forEach(
+    (st) => vis(st.x - 40, 80) && drawStation(ctx, st.x, st.y, st.form, t, e.nearStation === st),
+  );
   if (vis(l.flag.x - 40, 120)) drawFlag(ctx, l.flag.x, l.flag.y, t, e.flagRaise);
-  l.eggs.forEach((eg, i) => !e.eggsTaken[i] && vis(eg.x - 20, 40) && drawEgg(ctx, eg.x, eg.y, t, i, !!eg.hidden));
-  l.stars.forEach((st, i) => !e.starsTaken[i] && vis(st.x - 20, 40) && drawStar(ctx, st.x, st.y, t, i));
+  l.eggs.forEach(
+    (eg, i) => !e.eggsTaken[i] && vis(eg.x - 20, 40) && drawEgg(ctx, eg.x, eg.y, t, i, !!eg.hidden),
+  );
+  l.stars.forEach(
+    (st, i) => !e.starsTaken[i] && vis(st.x - 20, 40) && drawStar(ctx, st.x, st.y, t, i),
+  );
 
   for (const sw of e.swings) drawSwing(ctx, sw.def.px, sw.def.py, sw.box);
   for (const p of e.platforms) if (vis(p.box.x, p.box.w)) drawPlank(ctx, p.box, true);
@@ -64,7 +116,14 @@ export function render(e: Engine) {
   for (const c of e.crushers) {
     if (!vis(c.box.x, c.box.w)) continue;
     const groundY = c.topY + c.drop + c.box.h;
-    const k = c.phase === "up" ? 0.15 : c.phase === "shake" ? 0.35 + 0.2 * Math.sin(t * 40) : c.phase === "fall" ? 0.55 : 0.3;
+    const k =
+      c.phase === "up"
+        ? 0.15
+        : c.phase === "shake"
+          ? 0.35 + 0.2 * Math.sin(t * 40)
+          : c.phase === "fall"
+            ? 0.55
+            : 0.3;
     ctx.fillStyle = `rgba(30,20,10,${k})`;
     ellipse(ctx, c.box.x + c.box.w / 2, groundY - 2, c.box.w * 0.6, 7);
     const jitter = c.phase === "shake" ? Math.sin(t * 60) * 2.5 : 0;
@@ -79,8 +138,16 @@ export function render(e: Engine) {
   if (e.opts.trail !== "none" && p.dead <= 0) {
     e.trailPts.forEach((tp, i) => {
       const a = tp.life / 0.35;
-      ctx.fillStyle = e.opts.trail === "rainbow" ? `hsla(${(t * 200 + i * 12) % 360},90%,60%,${a * 0.5})` : `rgba(255,236,140,${a * 0.6})`;
-      circle(ctx, tp.x + (e.opts.trail === "sparkle" ? Math.sin(i * 2.3) * 6 : 0), tp.y, R * 0.55 * a);
+      ctx.fillStyle =
+        e.opts.trail === "rainbow"
+          ? `hsla(${(t * 200 + i * 12) % 360},90%,60%,${a * 0.5})`
+          : `rgba(255,236,140,${a * 0.6})`;
+      circle(
+        ctx,
+        tp.x + (e.opts.trail === "sparkle" ? Math.sin(i * 2.3) * 6 : 0),
+        tp.y,
+        R * 0.55 * a,
+      );
     });
   }
   if (p.dead <= 0) {
@@ -168,7 +235,16 @@ function hash(n: number) {
 }
 
 // ---------------------------------------------------------------------------
-function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY: number, W: number, H: number, t: number) {
+function drawBackground(
+  ctx: Ctx,
+  theme: Theme,
+  pal: Palette,
+  camX: number,
+  camY: number,
+  W: number,
+  H: number,
+  t: number,
+) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, pal.skyTop);
   g.addColorStop(1, pal.skyBottom);
@@ -179,16 +255,21 @@ function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY
   if (theme === "cave") {
     // Distant glowing crystals and stalactites.
     for (let i = 0; i < 40; i++) {
-      const x = ((i * 173 - camX * 0.2) % (W + 200) + W + 200) % (W + 200) - 100;
-      const y = (hash(i) * H * 0.8) + yOff;
+      const x = ((((i * 173 - camX * 0.2) % (W + 200)) + W + 200) % (W + 200)) - 100;
+      const y = hash(i) * H * 0.8 + yOff;
       const a = 0.3 + 0.3 * Math.sin(t * 1.5 + i);
-      ctx.fillStyle = i % 3 === 0 ? `rgba(120,230,255,${a})` : i % 3 === 1 ? `rgba(255,150,220,${a})` : `rgba(180,255,170,${a})`;
+      ctx.fillStyle =
+        i % 3 === 0
+          ? `rgba(120,230,255,${a})`
+          : i % 3 === 1
+            ? `rgba(255,150,220,${a})`
+            : `rgba(180,255,170,${a})`;
       circle(ctx, x, y, 1.5 + hash(i + 5) * 2);
     }
     hillLayer(ctx, camX * 0.25, H * 0.55 + yOff, W, H, pal.far, 160, 0.006, 3);
     ctx.fillStyle = pal.mid;
     for (let i = -1; i < W / 90 + 2; i++) {
-      const wx = Math.floor(camX * 0.35 / 90) + i;
+      const wx = Math.floor((camX * 0.35) / 90) + i;
       const x = wx * 90 - camX * 0.35;
       const h = 40 + hash(wx) * 90;
       ctx.beginPath();
@@ -202,7 +283,8 @@ function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY
   }
 
   if (pal.sun) {
-    const sx = W * 0.8, sy = 80 + yOff;
+    const sx = W * 0.8,
+      sy = 80 + yOff;
     const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 110);
     sg.addColorStop(0, "rgba(255,250,210,0.9)");
     sg.addColorStop(1, "rgba(255,250,210,0)");
@@ -214,7 +296,7 @@ function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY
   // Clouds drift slowly.
   for (let i = 0; i < 7; i++) {
     const span = W + 400;
-    const x = (((i * 337 + t * (8 + (i % 3) * 5) - camX * 0.08) % span) + span) % span - 200;
+    const x = ((((i * 337 + t * (8 + (i % 3) * 5) - camX * 0.08) % span) + span) % span) - 200;
     const y = 40 + ((i * 61) % 150) + yOff;
     drawCloud(ctx, x, y, 0.7 + (i % 3) * 0.25, pal.cloud);
   }
@@ -223,7 +305,7 @@ function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) {
     const span = W + 300;
-    const x = (((i * 260 + t * (40 + i * 7)) % span) + span) % span - 150;
+    const x = ((((i * 260 + t * (40 + i * 7)) % span) + span) % span) - 150;
     const y = 70 + i * 30 + Math.sin(t * 1.3 + i) * 10 + yOff;
     const f = Math.sin(t * 9 + i * 2) * 5;
     ctx.beginPath();
@@ -233,15 +315,30 @@ function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY
     ctx.stroke();
   }
   const farAmp = theme === "river" ? 130 : 70;
-  hillLayer(ctx, camX * 0.15, H * 0.5 + yOff, W, H, pal.far, farAmp, theme === "river" ? 0.004 : 0.005, 1);
+  hillLayer(
+    ctx,
+    camX * 0.15,
+    H * 0.5 + yOff,
+    W,
+    H,
+    pal.far,
+    farAmp,
+    theme === "river" ? 0.004 : 0.005,
+    1,
+  );
   hillLayer(ctx, camX * 0.3, H * 0.62 + yOff, W, H, pal.mid, 50, 0.008, 4);
   // Tree silhouettes on the middle hills.
   ctx.fillStyle = pal.near;
   for (let i = -1; i < W / 70 + 2; i++) {
-    const wx = Math.floor(camX * 0.3 / 70) + i;
+    const wx = Math.floor((camX * 0.3) / 70) + i;
     if (hash(wx) < 0.45) continue;
     const x = wx * 70 - camX * 0.3 + hash(wx + 3) * 30;
-    const base = H * 0.62 + yOff + Math.sin((x + camX * 0.3) * 0.008 + 4) * 50 + Math.sin((x + camX * 0.3) * 0.019 + 4) * 15 + 6;
+    const base =
+      H * 0.62 +
+      yOff +
+      Math.sin((x + camX * 0.3) * 0.008 + 4) * 50 +
+      Math.sin((x + camX * 0.3) * 0.019 + 4) * 15 +
+      6;
     if (theme === "forest") {
       ctx.beginPath();
       ctx.moveTo(x - 16, base);
@@ -255,13 +352,26 @@ function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY
   hillLayer(ctx, camX * 0.45, H * 0.74 + yOff, W, H, pal.near, 40, 0.011, 9);
 }
 
-function hillLayer(ctx: Ctx, off: number, base: number, W: number, H: number, color: string, amp: number, freq: number, seed: number) {
+function hillLayer(
+  ctx: Ctx,
+  off: number,
+  base: number,
+  W: number,
+  H: number,
+  color: string,
+  amp: number,
+  freq: number,
+  seed: number,
+) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(0, H);
   for (let x = 0; x <= W + 20; x += 20) {
     const wx = x + off;
-    ctx.lineTo(x, base + Math.sin(wx * freq + seed) * amp + Math.sin(wx * freq * 2.4 + seed) * amp * 0.3);
+    ctx.lineTo(
+      x,
+      base + Math.sin(wx * freq + seed) * amp + Math.sin(wx * freq * 2.4 + seed) * amp * 0.3,
+    );
   }
   ctx.lineTo(W, H);
   ctx.closePath();
@@ -282,12 +392,23 @@ function drawCloud(ctx: Ctx, x: number, y: number, s: number, color: string) {
 function drawSolid(ctx: Ctx, b: Box, theme: Theme) {
   if (b.kind === "wood") return drawPlank(ctx, b, false);
   const dark = theme === "cave";
-  let body = "#a8693a", dots = "#8d552c", top = "#6fcf4a", topLight = "#9be86b", edge = "#4d9e33";
+  let body = "#a8693a",
+    dots = "#8d552c",
+    top = "#6fcf4a",
+    topLight = "#9be86b",
+    edge = "#4d9e33";
   if (b.kind === "rock") {
-    body = dark ? "#5b5470" : "#8a8f99"; dots = dark ? "#4a4460" : "#757a84";
-    top = dark ? "#6bbf8a" : "#a9b0b8"; topLight = dark ? "#9be3ae" : "#c9cfd6"; edge = dark ? "#4b9a6a" : "#8d949c";
+    body = dark ? "#5b5470" : "#8a8f99";
+    dots = dark ? "#4a4460" : "#757a84";
+    top = dark ? "#6bbf8a" : "#a9b0b8";
+    topLight = dark ? "#9be3ae" : "#c9cfd6";
+    edge = dark ? "#4b9a6a" : "#8d949c";
   } else if (b.kind === "ice") {
-    body = "#8fd0ee"; dots = "#b9e6f8"; top = "#e8fbff"; topLight = "#ffffff"; edge = "#a8def3";
+    body = "#8fd0ee";
+    dots = "#b9e6f8";
+    top = "#e8fbff";
+    topLight = "#ffffff";
+    edge = "#a8def3";
   }
   ctx.fillStyle = body;
   roundRect(ctx, b.x, b.y, b.w, b.h, 8);
@@ -353,7 +474,12 @@ function drawSwing(ctx: Ctx, px: number, py: number, b: Box) {
   drawPlank(ctx, b, false);
 }
 
-function drawStone(ctx: Ctx, b: { x: number; y: number; w: number; h: number }, heavy: boolean, warn: number) {
+function drawStone(
+  ctx: Ctx,
+  b: { x: number; y: number; w: number; h: number },
+  heavy: boolean,
+  warn: number,
+) {
   ctx.fillStyle = "rgba(0,0,0,0.15)";
   roundRect(ctx, b.x + 3, b.y + 4, b.w, b.h, 10);
   ctx.fill();
@@ -656,7 +782,17 @@ function drawEnemy(ctx: Ctx, en: EnemyRt, t: number) {
   }
 }
 
-export function drawBall(ctx: Ctx, x: number, y: number, form: Form, rot: number, sx: number, sy: number, wobble: number, underwater: boolean) {
+export function drawBall(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  form: Form,
+  rot: number,
+  sx: number,
+  sy: number,
+  wobble: number,
+  underwater: boolean,
+) {
   ctx.save();
   if (form === "balloon") {
     const bob = Math.sin(wobble * 3) * 2;
@@ -787,7 +923,7 @@ function drawWaterfall(ctx: Ctx, x: number, y: number, w: number, h: number, t: 
   ctx.strokeStyle = "rgba(255,255,255,0.6)";
   ctx.lineWidth = 2;
   for (let i = 0; i < 6; i++) {
-    const lx = x + 8 + i * (w - 16) / 5;
+    const lx = x + 8 + (i * (w - 16)) / 5;
     const off = (t * 220 + i * 50) % 80;
     ctx.beginPath();
     for (let yy = y - 80 + off; yy < y + h; yy += 80) {
@@ -849,7 +985,10 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       break;
     }
     case "bush": {
-      ctx.fillStyle = theme === "cave" ? "#3f7a5a" : pk(["#58b848", "#4caa45", "#62c357", "#47a040", "#5bbd4f"], c);
+      ctx.fillStyle =
+        theme === "cave"
+          ? "#3f7a5a"
+          : pk(["#58b848", "#4caa45", "#62c357", "#47a040", "#5bbd4f"], c);
       circle(ctx, x - 14 * s, y - 10 * s, 15 * s);
       circle(ctx, x + 2 * s, y - 18 * s, 18 * s);
       circle(ctx, x + 18 * s, y - 10 * s, 14 * s);
@@ -885,7 +1024,12 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
         const sway = Math.sin(t * 2.2 + x * 0.05 + i) * 3;
         ctx.beginPath();
         ctx.moveTo(x + i * 4, y);
-        ctx.quadraticCurveTo(x + i * 5, y - 8 * s, x + i * 6 + sway, y - (12 + Math.abs(i) * -2 + 4) * s);
+        ctx.quadraticCurveTo(
+          x + i * 5,
+          y - 8 * s,
+          x + i * 6 + sway,
+          y - (12 + Math.abs(i) * -2 + 4) * s,
+        );
         ctx.stroke();
       }
       break;
@@ -895,7 +1039,9 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       roundRect(ctx, x - 4 * s, y - 14 * s, 8 * s, 15 * s, 3);
       ctx.fill();
       const glow = theme === "cave";
-      ctx.fillStyle = glow ? pk(["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"], c) : pk(["#ff4d3d", "#ff8a2a", "#c97b4a", "#ff4d3d", "#e05a9b"], c);
+      ctx.fillStyle = glow
+        ? pk(["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"], c)
+        : pk(["#ff4d3d", "#ff8a2a", "#c97b4a", "#ff4d3d", "#e05a9b"], c);
       if (glow) {
         ctx.globalAlpha = 0.3 + 0.15 * Math.sin(t * 2 + x);
         circle(ctx, x, y - 16 * s, 20 * s);

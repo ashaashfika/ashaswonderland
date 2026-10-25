@@ -1,5 +1,27 @@
-import { ArrowLeft, ArrowRight, ArrowUp, Egg, Heart, Home, LayoutGrid, Maximize, Pause, Play, RotateCcw, Sparkles, Star, Trophy } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Egg,
+  Heart,
+  Home,
+  LayoutGrid,
+  Maximize,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Trophy,
+} from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as RPointerEvent,
+  type ReactNode,
+} from "react";
 import { audio } from "@/game/audio";
 import { Engine, type Input } from "@/game/engine";
 import { LEVELS } from "@/game/levels";
@@ -20,9 +42,21 @@ interface Props {
 
 type Overlay = null | "pause" | "gameover" | "complete";
 
-const FORM_NAME: Record<Form, string> = { normal: "Red Ball", stone: "Stone Ball", balloon: "Balloon" };
+const FORM_NAME: Record<Form, string> = {
+  normal: "Red Ball",
+  stone: "Stone Ball",
+  balloon: "Balloon",
+};
 
-export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext, onMenu, onLevels }: Props) {
+export function GamePlay({
+  levelIndex,
+  settings,
+  onSettings,
+  onComplete,
+  onNext,
+  onMenu,
+  onLevels,
+}: Props) {
   const level = LEVELS[levelIndex] ?? LEVELS[0]!;
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -150,17 +184,29 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
 
       {/* HUD */}
       {hud && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3"
+          style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
+        >
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="hud-pill" aria-label={`${hud.lives} lives`}>
               {[0, 1, 2].map((i) => (
-                <Heart key={i} className={`h-5 w-5 ${i < hud.lives ? "fill-heart text-heart" : "text-hud-foreground opacity-40"}`} />
+                <Heart
+                  key={i}
+                  className={`h-5 w-5 ${i < hud.lives ? "fill-heart text-heart" : "text-hud-foreground opacity-40"}`}
+                />
               ))}
             </span>
-            <span className={`hud-pill ${hud.eggs >= hud.eggsRequired ? "ring-2 ring-primary" : ""}`}>
+            <span
+              className={`hud-pill ${hud.eggs >= hud.eggsRequired ? "ring-2 ring-primary" : ""}`}
+            >
               <Egg className="h-5 w-5 fill-egg text-egg" />
               {hud.eggs}/{hud.eggsRequired}
-              {hud.eggsTotal > hud.eggsRequired && <span className="text-xs opacity-75">(+{hud.eggsTotal - hud.eggsRequired} hidden)</span>}
+              {hud.eggsTotal > hud.eggsRequired && (
+                <span className="text-xs opacity-75">
+                  (+{hud.eggsTotal - hud.eggsRequired} hidden)
+                </span>
+              )}
             </span>
             <span className="hud-pill">
               <Star className="h-5 w-5 fill-star text-star" />
@@ -185,38 +231,70 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
       {/* Level intro + toasts */}
       {intro && overlay === null && (
         <div className="pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center gap-1 text-center">
-          <div className="animate-pop-in font-display text-lg font-semibold text-hud-foreground drop-shadow">Level {level.id}</div>
+          <div className="animate-pop-in font-display text-lg font-semibold text-hud-foreground drop-shadow">
+            Level {level.id}
+          </div>
           <h2 className="title-text animate-pop-in text-4xl sm:text-6xl">{level.name}</h2>
           <p className="hud-pill mt-1 animate-pop-in">{level.subtitle}</p>
-          {touch && portrait && <p className="hud-pill mt-3 text-sm">Tip: turn your phone sideways for a bigger view</p>}
+          {touch && portrait && (
+            <p className="hud-pill mt-3 text-sm">Tip: turn your phone sideways for a bigger view</p>
+          )}
         </div>
       )}
       {toast && overlay === null && !intro && (
-        <div key={toast.id} className="pointer-events-none absolute inset-x-0 top-16 flex justify-center px-4">
-          <div className="hud-pill animate-toast-in px-5 py-2 text-center text-lg">{toast.text}</div>
+        <div
+          key={toast.id}
+          className="pointer-events-none absolute inset-x-0 top-16 flex justify-center px-4"
+        >
+          <div className="hud-pill animate-toast-in px-5 py-2 text-center text-lg">
+            {toast.text}
+          </div>
         </div>
       )}
 
       {/* Touch controls */}
       {touch && overlay === null && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between p-3 sm:p-5" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between p-3 sm:p-5"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
           <div className="pointer-events-auto flex gap-3">
-            <TouchButton label="Move left" onChange={(v) => setInput("left", v)} className="h-20 w-20 sm:h-24 sm:w-24">
+            <TouchButton
+              label="Move left"
+              onChange={(v) => setInput("left", v)}
+              className="h-20 w-20 sm:h-24 sm:w-24"
+            >
               <ArrowLeft className="h-10 w-10" strokeWidth={3} />
             </TouchButton>
-            <TouchButton label="Move right" onChange={(v) => setInput("right", v)} className="h-20 w-20 sm:h-24 sm:w-24">
+            <TouchButton
+              label="Move right"
+              onChange={(v) => setInput("right", v)}
+              className="h-20 w-20 sm:h-24 sm:w-24"
+            >
               <ArrowRight className="h-10 w-10" strokeWidth={3} />
             </TouchButton>
           </div>
           <div className="pointer-events-auto flex items-end gap-3">
             <TouchButton
-              label={hud?.stationForm ? `Transform to ${FORM_NAME[hud.stationForm]}` : "Transform (stand at a station)"}
+              label={
+                hud?.stationForm
+                  ? `Transform to ${FORM_NAME[hud.stationForm]}`
+                  : "Transform (stand at a station)"
+              }
               onChange={(v) => setInput("ability", v)}
               className={`h-16 w-16 sm:h-20 sm:w-20 ${hud?.stationForm ? "touch-btn-glow" : "opacity-60"}`}
             >
-              {hud?.stationForm ? <FormIcon form={hud.stationForm} size={34} /> : <Sparkles className="h-7 w-7" />}
+              {hud?.stationForm ? (
+                <FormIcon form={hud.stationForm} size={34} />
+              ) : (
+                <Sparkles className="h-7 w-7" />
+              )}
             </TouchButton>
-            <TouchButton label="Jump" onChange={(v) => setInput("jump", v)} className="h-24 w-24 sm:h-28 sm:w-28">
+            <TouchButton
+              label="Jump"
+              onChange={(v) => setInput("jump", v)}
+              className="h-24 w-24 sm:h-28 sm:w-28"
+            >
               <ArrowUp className="h-12 w-12" strokeWidth={3} />
             </TouchButton>
           </div>
@@ -225,7 +303,8 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
       {!touch && hud?.stationForm && overlay === null && (
         <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
           <div className="hud-pill px-5 py-2 text-lg">
-            Press <kbd className="rounded-md bg-card px-2 text-card-foreground">E</kbd> to become {FORM_NAME[hud.stationForm]}
+            Press <kbd className="rounded-md bg-card px-2 text-card-foreground">E</kbd> to become{" "}
+            {FORM_NAME[hud.stationForm]}
           </div>
         </div>
       )}
@@ -258,7 +337,9 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
       )}
       {overlay === "gameover" && (
         <Modal title="Game Over" tone="accent">
-          <p className="mb-4 text-center text-muted-foreground">Out of lives! Give it another bounce.</p>
+          <p className="mb-4 text-center text-muted-foreground">
+            Out of lives! Give it another bounce.
+          </p>
           <div className="flex flex-col gap-3">
             <button className="candy-btn candy-accent h-14 text-xl" onClick={restart}>
               <RotateCcw className="h-6 w-6" /> Restart Level
@@ -277,9 +358,21 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
             </div>
           )}
           <div className="mb-4 grid grid-cols-3 gap-2 text-center">
-            <Stat icon={<Egg className="h-6 w-6 fill-egg text-secondary-shade" />} label="Eggs" value={`${result.eggs}/${result.eggsTotal}`} />
-            <Stat icon={<Star className="h-6 w-6 fill-star text-secondary-shade" />} label="Stars" value={`${result.stars}/${result.starsTotal}`} />
-            <Stat icon={<Trophy className="h-6 w-6 fill-star text-secondary-shade" />} label="Score" value={String(result.score)} />
+            <Stat
+              icon={<Egg className="h-6 w-6 fill-egg text-secondary-shade" />}
+              label="Eggs"
+              value={`${result.eggs}/${result.eggsTotal}`}
+            />
+            <Stat
+              icon={<Star className="h-6 w-6 fill-star text-secondary-shade" />}
+              label="Stars"
+              value={`${result.stars}/${result.starsTotal}`}
+            />
+            <Stat
+              icon={<Trophy className="h-6 w-6 fill-star text-secondary-shade" />}
+              label="Score"
+              value={String(result.score)}
+            />
           </div>
           {result.final && (
             <p className="mb-4 text-center text-sm text-muted-foreground">
@@ -288,7 +381,10 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
           )}
           <div className="flex flex-col gap-3">
             {!isFinal && (
-              <button className="candy-btn candy-accent h-14 text-xl" onClick={() => onNext(levelIndex + 1)}>
+              <button
+                className="candy-btn candy-accent h-14 text-xl"
+                onClick={() => onNext(levelIndex + 1)}
+              >
                 Next Level <ArrowRight className="h-6 w-6" />
               </button>
             )}
@@ -312,7 +408,17 @@ export function GamePlay({ levelIndex, settings, onSettings, onComplete, onNext,
   );
 }
 
-function TouchButton({ children, label, onChange, className = "" }: { children: ReactNode; label: string; onChange: (v: boolean) => void; className?: string }) {
+function TouchButton({
+  children,
+  label,
+  onChange,
+  className = "",
+}: {
+  children: ReactNode;
+  label: string;
+  onChange: (v: boolean) => void;
+  className?: string;
+}) {
   const [active, setActive] = useState(false);
   const set = (v: boolean) => {
     setActive(v);
@@ -321,7 +427,8 @@ function TouchButton({ children, label, onChange, className = "" }: { children: 
   const down = (e: RPointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
     // Allow sliding a finger from one button to another.
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId);
     audio.unlock();
     set(true);
   };
@@ -349,14 +456,20 @@ function FormIcon({ form, size = 20 }: { form: Form; size?: number }) {
   useEffect(() => {
     if (ref.current) drawBallPreview(ref.current, form);
   }, [form]);
-  return <canvas ref={ref} width={96} height={96} style={{ width: size, height: size }} aria-hidden />;
+  return (
+    <canvas ref={ref} width={96} height={96} style={{ width: size, height: size }} aria-hidden />
+  );
 }
 
 function Modal({ title, children, tone }: { title: string; children: ReactNode; tone?: "accent" }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-foreground/45 p-4 backdrop-blur-sm">
       <div className="game-panel my-auto w-full max-w-sm animate-pop-in p-5 sm:p-6">
-        <h2 className={`mb-4 text-center text-3xl font-bold sm:text-4xl ${tone === "accent" ? "text-accent" : "text-primary-shade"}`}>{title}</h2>
+        <h2
+          className={`mb-4 text-center text-3xl font-bold sm:text-4xl ${tone === "accent" ? "text-accent" : "text-primary-shade"}`}
+        >
+          {title}
+        </h2>
         {children}
       </div>
     </div>

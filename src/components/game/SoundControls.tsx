@@ -2,7 +2,13 @@ import { Music, Volume2, VolumeX } from "lucide-react";
 import { audio } from "@/game/audio";
 import type { Settings } from "@/game/storage";
 
-export function SoundControls({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
+export function SoundControls({
+  settings,
+  onChange,
+}: {
+  settings: Settings;
+  onChange: (s: Settings) => void;
+}) {
   return (
     <div className="flex flex-col gap-3">
       <label className="flex items-center gap-3">

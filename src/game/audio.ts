@@ -28,12 +28,30 @@ const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
 // Cheerful loop in C major pentatonic (MIDI notes, 0 = rest). 8th notes.
 const MELODIES: Record<string, number[]> = {
-  menu: [72, 0, 76, 79, 81, 79, 76, 0, 74, 76, 72, 0, 69, 72, 74, 0, 72, 0, 76, 79, 84, 81, 79, 76, 74, 0, 72, 74, 76, 0, 72, 0],
-  field: [76, 79, 81, 79, 76, 0, 72, 74, 76, 0, 74, 72, 69, 0, 72, 0, 76, 79, 84, 81, 79, 0, 76, 74, 72, 74, 76, 79, 76, 0, 0, 0],
-  forest: [69, 0, 72, 74, 76, 0, 74, 72, 69, 0, 67, 69, 72, 0, 0, 0, 69, 72, 76, 79, 76, 0, 74, 72, 74, 0, 72, 69, 67, 0, 69, 0],
-  hills: [79, 81, 84, 0, 81, 79, 76, 0, 79, 76, 74, 72, 74, 0, 76, 0, 79, 81, 84, 86, 84, 81, 79, 0, 76, 79, 76, 74, 72, 0, 0, 0],
-  river: [72, 0, 74, 76, 79, 0, 76, 74, 72, 74, 76, 0, 69, 0, 67, 0, 72, 74, 76, 79, 81, 0, 79, 76, 74, 0, 76, 74, 72, 0, 0, 0],
-  cave: [69, 0, 0, 72, 76, 0, 74, 0, 69, 0, 0, 67, 69, 0, 0, 0, 72, 0, 0, 76, 79, 0, 76, 0, 74, 0, 72, 0, 69, 0, 0, 0],
+  menu: [
+    72, 0, 76, 79, 81, 79, 76, 0, 74, 76, 72, 0, 69, 72, 74, 0, 72, 0, 76, 79, 84, 81, 79, 76, 74,
+    0, 72, 74, 76, 0, 72, 0,
+  ],
+  field: [
+    76, 79, 81, 79, 76, 0, 72, 74, 76, 0, 74, 72, 69, 0, 72, 0, 76, 79, 84, 81, 79, 0, 76, 74, 72,
+    74, 76, 79, 76, 0, 0, 0,
+  ],
+  forest: [
+    69, 0, 72, 74, 76, 0, 74, 72, 69, 0, 67, 69, 72, 0, 0, 0, 69, 72, 76, 79, 76, 0, 74, 72, 74, 0,
+    72, 69, 67, 0, 69, 0,
+  ],
+  hills: [
+    79, 81, 84, 0, 81, 79, 76, 0, 79, 76, 74, 72, 74, 0, 76, 0, 79, 81, 84, 86, 84, 81, 79, 0, 76,
+    79, 76, 74, 72, 0, 0, 0,
+  ],
+  river: [
+    72, 0, 74, 76, 79, 0, 76, 74, 72, 74, 76, 0, 69, 0, 67, 0, 72, 74, 76, 79, 81, 0, 79, 76, 74, 0,
+    76, 74, 72, 0, 0, 0,
+  ],
+  cave: [
+    69, 0, 0, 72, 76, 0, 74, 0, 69, 0, 0, 67, 69, 0, 0, 0, 72, 0, 0, 76, 79, 0, 76, 0, 74, 0, 72, 0,
+    69, 0, 0, 0,
+  ],
 };
 const BASS = [48, 43, 45, 41]; // C G Am F, one per bar
 
@@ -105,7 +123,13 @@ class GameAudio {
   private tone(
     freq: number,
     dur: number,
-    opts: { type?: OscillatorType; vol?: number; to?: number; delay?: number; out?: GainNode | null } = {},
+    opts: {
+      type?: OscillatorType;
+      vol?: number;
+      to?: number;
+      delay?: number;
+      out?: GainNode | null;
+    } = {},
   ) {
     const ctx = this.ctx;
     const out = opts.out ?? this.sfxGain;
@@ -125,7 +149,16 @@ class GameAudio {
     o.stop(t + dur + 0.05);
   }
 
-  private noise(dur: number, opts: { vol?: number; freq?: number; type?: BiquadFilterType; delay?: number; to?: number } = {}) {
+  private noise(
+    dur: number,
+    opts: {
+      vol?: number;
+      freq?: number;
+      type?: BiquadFilterType;
+      delay?: number;
+      to?: number;
+    } = {},
+  ) {
     const ctx = this.ctx;
     if (!ctx || !this.sfxGain || !this.noiseBuf) return;
     const t = ctx.currentTime + (opts.delay ?? 0);
@@ -167,7 +200,9 @@ class GameAudio {
         this.tone(NOTE(88), 0.22, { type: "sine", vol: 0.22, delay: 0.07 });
         break;
       case "star":
-        [84, 88, 91, 96].forEach((n, i) => this.tone(NOTE(n), 0.2, { type: "triangle", vol: 0.18, delay: i * 0.06 }));
+        [84, 88, 91, 96].forEach((n, i) =>
+          this.tone(NOTE(n), 0.2, { type: "triangle", vol: 0.18, delay: i * 0.06 }),
+        );
         break;
       case "hurt":
         this.tone(440, 0.4, { type: "sawtooth", to: 90, vol: 0.18 });
@@ -197,11 +232,17 @@ class GameAudio {
         break;
       case "victory":
         [72, 76, 79, 84, 79, 84, 88].forEach((n, i) =>
-          this.tone(NOTE(n), i === 6 ? 0.6 : 0.18, { type: "triangle", vol: 0.22, delay: i * 0.12 }),
+          this.tone(NOTE(n), i === 6 ? 0.6 : 0.18, {
+            type: "triangle",
+            vol: 0.22,
+            delay: i * 0.12,
+          }),
         );
         break;
       case "gameover":
-        [72, 67, 64, 60].forEach((n, i) => this.tone(NOTE(n), 0.35, { type: "triangle", vol: 0.22, delay: i * 0.25 }));
+        [72, 67, 64, 60].forEach((n, i) =>
+          this.tone(NOTE(n), 0.35, { type: "triangle", vol: 0.22, delay: i * 0.25 }),
+        );
         break;
       case "click":
         this.tone(660, 0.06, { type: "triangle", vol: 0.15 });
@@ -246,13 +287,25 @@ class GameAudio {
       const i = this.musicStep % this.melody.length;
       const delay = Math.max(0, this.nextNoteTime - ctx.currentTime);
       const n = this.melody[i] ?? 0;
-      if (n) this.tone(NOTE(n), step * 1.6, { type: "triangle", vol: 0.22, delay, out: this.musicGain });
+      if (n)
+        this.tone(NOTE(n), step * 1.6, { type: "triangle", vol: 0.22, delay, out: this.musicGain });
       if (i % 8 === 0) {
         const bass = BASS[Math.floor(i / 8) % BASS.length] ?? 48;
         this.tone(NOTE(bass), step * 3.5, { type: "sine", vol: 0.3, delay, out: this.musicGain });
-        this.tone(NOTE(bass + 12), step * 3, { type: "sine", vol: 0.08, delay, out: this.musicGain });
+        this.tone(NOTE(bass + 12), step * 3, {
+          type: "sine",
+          vol: 0.08,
+          delay,
+          out: this.musicGain,
+        });
       }
-      if (i % 2 === 0) this.tone(NOTE(bassChord(i)), step * 0.8, { type: "sine", vol: 0.06, delay, out: this.musicGain });
+      if (i % 2 === 0)
+        this.tone(NOTE(bassChord(i)), step * 0.8, {
+          type: "sine",
+          vol: 0.06,
+          delay,
+          out: this.musicGain,
+        });
       this.nextNoteTime += step;
       this.musicStep++;
     }

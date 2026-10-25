@@ -1,11 +1,4 @@
-import type {
-  DecoDef,
-  DecoKind,
-  Form,
-  LevelDef,
-  SolidKind,
-  Theme,
-} from "./types";
+import type { DecoDef, DecoKind, Form, LevelDef, SolidKind, Theme } from "./types";
 
 /** Ground surface height used by every level. */
 export const GY = 760;
@@ -57,7 +50,13 @@ class LevelBuilder {
   }
 
   ground(x1: number, x2: number, top = GY, kind?: SolidKind) {
-    this.l.solids.push({ x: x1, y: top, w: x2 - x1, h: LH - top + 80, kind: kind ?? this.defaultKind });
+    this.l.solids.push({
+      x: x1,
+      y: top,
+      w: x2 - x1,
+      h: LH - top + 80,
+      kind: kind ?? this.defaultKind,
+    });
     return this;
   }
   block(x: number, y: number, w: number, h: number, kind?: SolidKind) {
@@ -106,7 +105,16 @@ class LevelBuilder {
     this.l.enemies.push({ kind, x: (minX + maxX) / 2, y, minX, maxX });
     return this;
   }
-  stone(x: number, w: number, h: number, dx: number, dy: number, period: number, y = GY, phase = 0) {
+  stone(
+    x: number,
+    w: number,
+    h: number,
+    dx: number,
+    dy: number,
+    period: number,
+    y = GY,
+    phase = 0,
+  ) {
     this.l.stones.push({ x, y: y - h, w, h, dx, dy, period, phase });
     return this;
   }
@@ -162,7 +170,7 @@ function decorate(l: LevelDef): DecoDef[] {
   const rand = seeded(l.id * 977 + 13);
   const set = DECO_SETS[l.theme];
   const decos: DecoDef[] = [];
-  const busy: [number, number][] = [
+  const busy: number[][] = [
     ...l.thorns.map((t) => [t.x - 10, t.x + t.w + 10]),
     ...l.springs.map((s) => [s.x - 40, s.x + 40]),
     ...l.stations.map((s) => [s.x - 40, s.x + 40]),
@@ -175,7 +183,7 @@ function decorate(l: LevelDef): DecoDef[] {
     while (x < s.x + s.w - 20) {
       const kind = set[Math.floor(rand() * set.length)] ?? "flower";
       const big = kind === "tree" || kind === "pine";
-      const blocked = busy.some(([a, b]) => x > a && x < b);
+      const blocked = busy.some(([a = 0, b = 0]) => x > a && x < b);
       const tall = big && (s.w < 220 || s.h < 100);
       if (!blocked && !tall) {
         decos.push({ kind, x, y: s.y, s: 0.75 + rand() * 0.5, c: Math.floor(rand() * 5) });
@@ -185,7 +193,15 @@ function decorate(l: LevelDef): DecoDef[] {
   }
   // Big trees in the back first so small things draw in front of them.
   const order: Record<DecoKind, number> = {
-    tree: 0, pine: 0, bush: 1, rock: 2, crystal: 2, mushroom: 3, reed: 3, flower: 4, grass: 4,
+    tree: 0,
+    pine: 0,
+    bush: 1,
+    rock: 2,
+    crystal: 2,
+    mushroom: 3,
+    reed: 3,
+    flower: 4,
+    grass: 4,
   };
   return decos.sort((a, b) => order[a.kind] - order[b.kind]);
 }
@@ -317,7 +333,13 @@ function level3() {
 
 // Level 4 – shallow & deep water, stone ball, underwater paths.
 function level4() {
-  const b = new LevelBuilder(4, "Riverbend Falls", "Become stone to cross deep water", "river", 5100);
+  const b = new LevelBuilder(
+    4,
+    "Riverbend Falls",
+    "Become stone to cross deep water",
+    "river",
+    5100,
+  );
   b.start(120)
     .ground(0, 400)
     .egg(250, GY - 40)

@@ -95,7 +95,8 @@ export interface SignDef extends PointDef {
   text: string;
 }
 
-export type DecoKind = "tree" | "pine" | "bush" | "flower" | "mushroom" | "rock" | "crystal" | "reed" | "grass";
+export type DecoKind =
+  "tree" | "pine" | "bush" | "flower" | "mushroom" | "rock" | "crystal" | "reed" | "grass";
 
 export interface DecoDef {
   kind: DecoKind;

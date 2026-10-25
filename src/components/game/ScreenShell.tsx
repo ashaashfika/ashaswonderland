@@ -13,7 +13,9 @@ export function ScreenShell({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-0 h-full w-full object-cover"
       />
       <div className="pointer-events-none fixed inset-0 bg-gradient-to-b from-background/10 via-transparent to-foreground/25" />
-      <div className="relative flex min-h-full items-center justify-center p-4 py-6">{children}</div>
+      <div className="relative flex min-h-full items-center justify-center p-4 py-6">
+        {children}
+      </div>
     </div>
   );
 }
@@ -25,7 +27,10 @@ export function BallMascot({ size = 88 }: { size?: number }) {
         className="absolute left-1/2 bottom-0 h-3 -translate-x-1/2 animate-shadow-pulse rounded-full bg-foreground/40"
         style={{ width: size * 0.9 }}
       />
-      <div className="ball-css absolute bottom-1 left-0 animate-bounce-ball" style={{ width: size, height: size }}>
+      <div
+        className="ball-css absolute bottom-1 left-0 animate-bounce-ball"
+        style={{ width: size, height: size }}
+      >
         <div className="absolute left-[22%] top-[16%] h-[18%] w-[26%] rotate-[-25deg] rounded-full bg-card/70" />
       </div>
     </div>

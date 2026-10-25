@@ -79,9 +79,16 @@ export function GameApp() {
           hasProgress={progress.unlocked > 1 || Object.keys(progress.best).length > 0}
         />
       )}
-      {screen === "levels" && <LevelSelect progress={progress} onPick={startLevel} onBack={() => go("menu")} />}
+      {screen === "levels" && (
+        <LevelSelect progress={progress} onPick={startLevel} onBack={() => go("menu")} />
+      )}
       {screen === "settings" && (
-        <SettingsPanel settings={settings} progress={progress} onChange={updateSettings} onBack={() => go("menu")} />
+        <SettingsPanel
+          settings={settings}
+          progress={progress}
+          onChange={updateSettings}
+          onBack={() => go("menu")}
+        />
       )}
       {screen === "howto" && <HowToPlay onBack={() => go("menu")} onPlay={() => startLevel(0)} />}
       {screen === "play" && (
