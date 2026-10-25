@@ -390,8 +390,7 @@ export class Engine {
     } else if (k === "e" || k === "shift" || k === "x") {
       this.input.ability = down;
       if (down && !e.repeat) this.tap("ability");
-    }
-    else if ((k === "escape" || k === "p") && down) {
+    } else if ((k === "escape" || k === "p") && down) {
       if (!this.won && !this.over) this.opts.onEvent({ type: "pause" });
     } else handled = false;
     if (handled) {
