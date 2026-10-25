@@ -168,6 +168,8 @@ export class Engine {
   input: Input = { left: false, right: false, jump: false, ability: false };
   private prevJump = false;
   private jumpEdge = false;
+  /** Remembers quick taps that start and end between two frames. */
+  private latch = { jump: false, ability: false };
   private prevAbility = false;
 
   statics: Box[] = [];
@@ -373,13 +375,22 @@ export class Engine {
     this.snapCamera();
   }
 
+  tap(k: "jump" | "ability") {
+    if (!this.paused) this.latch[k] = true;
+  }
+
   private onKey(e: KeyboardEvent, down: boolean) {
     const k = e.key.toLowerCase();
     let handled = true;
     if (k === "arrowleft" || k === "a") this.input.left = down;
     else if (k === "arrowright" || k === "d") this.input.right = down;
-    else if (k === " " || k === "arrowup" || k === "w") this.input.jump = down;
-    else if (k === "e" || k === "shift" || k === "x") this.input.ability = down;
+    else if (k === " " || k === "arrowup" || k === "w") {
+      this.input.jump = down;
+      if (down && !e.repeat) this.tap("jump");
+    } else if (k === "e" || k === "shift" || k === "x") {
+      this.input.ability = down;
+      if (down && !e.repeat) this.tap("ability");
+    }
     else if ((k === "escape" || k === "p") && down) {
       if (!this.won && !this.over) this.opts.onEvent({ type: "pause" });
     } else handled = false;
@@ -416,7 +427,8 @@ export class Engine {
         p.x += p.ground.dx;
         p.y += p.ground.dy;
       }
-      this.jumpEdge = this.input.jump && !this.prevJump;
+      this.jumpEdge = this.latch.jump || (this.input.jump && !this.prevJump);
+      this.latch.jump = false;
       const steps = Math.ceil(dt / (1 / 120));
       const h = dt / steps;
       for (let i = 0; i < steps && p.dead <= 0 && !this.won; i++) this.updatePlayer(h);
@@ -880,7 +892,8 @@ export class Engine {
     for (const s of l.stations) {
       if (Math.abs(p.x - s.x) < 46 && Math.abs(p.y + R - s.y) < 60) this.nearStation = s;
     }
-    const abilityPressed = this.input.ability && !this.prevAbility;
+    const abilityPressed = this.latch.ability || (this.input.ability && !this.prevAbility);
+    this.latch.ability = false;
     if (abilityPressed) {
       if (this.nearStation) this.transform(transformAt(p.form, this.nearStation.form));
       else audio.play("denied");

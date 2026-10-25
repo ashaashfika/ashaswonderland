@@ -143,7 +143,9 @@ export function GamePlay({
 
   const setInput = useCallback((k: keyof Input, v: boolean) => {
     const e = engineRef.current;
-    if (e) e.input[k] = v;
+    if (!e) return;
+    e.input[k] = v;
+    if (v && (k === "jump" || k === "ability")) e.tap(k);
   }, []);
 
   const pause = () => {
