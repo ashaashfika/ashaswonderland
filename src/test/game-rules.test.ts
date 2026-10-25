@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { LEVELS } from "@/game/levels";
+import {
+  STARTING_LIVES,
+  canFinishLevel,
+  eggsStillNeeded,
+  takeHit,
+  transformAt,
+  unlockAfter,
+} from "@/game/rules";
+
+describe("lives", () => {
+  it("starts each level with three lives", () => {
+    expect(STARTING_LIVES).toBe(3);
+  });
+
+  it("a hit costs exactly one life", () => {
+    expect(takeHit(3, false)).toEqual({ applied: true, lives: 2, gameOver: false });
+  });
+
+  it("does not take another life while invulnerable after respawning", () => {
+    expect(takeHit(2, true)).toEqual({ applied: false, lives: 2, gameOver: false });
+  });
+
+  it("losing the third life is game over", () => {
+    expect(takeHit(1, false).gameOver).toBe(true);
+    expect(takeHit(1, false).lives).toBe(0);
+  });
+});
+
+describe("finish flag", () => {
+  it("needs all required eggs before the level completes", () => {
+    expect(canFinishLevel(4, 5)).toBe(false);
+    expect(canFinishLevel(5, 5)).toBe(true);
+    expect(eggsStillNeeded(3, 5)).toBe(2);
+  });
+
+  it("hidden eggs are bonus and not required", () => {
+    for (const l of LEVELS) {
+      expect(l.requiredEggs).toBe(l.eggs.filter((e) => !e.hidden).length);
+    }
+  });
+});
+
+describe("progression", () => {
+  it("has at least five levels", () => {
+    expect(LEVELS.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("finishing a level unlocks the next one", () => {
+    expect(unlockAfter(1, 0, 5)).toBe(2);
+    expect(unlockAfter(3, 0, 5)).toBe(3);
+    expect(unlockAfter(5, 4, 5)).toBe(5);
+  });
+});
+
+describe("transformation stations", () => {
+  it("switches into the station's form and back to the red ball", () => {
+    expect(transformAt("normal", "stone")).toBe("stone");
+    expect(transformAt("stone", "stone")).toBe("normal");
+    expect(transformAt("balloon", "normal")).toBe("normal");
+  });
+});
