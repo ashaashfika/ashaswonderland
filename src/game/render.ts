@@ -159,6 +159,9 @@ function starPath(ctx: Ctx, x: number, y: number, ro: number, ri: number, n: num
   }
   ctx.closePath();
 }
+function pk(a: string[], i: number): string {
+  return a[((i % a.length) + a.length) % a.length] ?? "#ffffff";
+}
 function hash(n: number) {
   const x = Math.sin(n * 127.1) * 43758.5453;
   return x - Math.floor(x);
@@ -538,7 +541,7 @@ function drawEgg(ctx: Ctx, x: number, y: number, t: number, i: number, hidden: b
   ctx.beginPath();
   ctx.ellipse(x, by, 11, 14, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = EGG_SPOTS[i % EGG_SPOTS.length];
+  ctx.strokeStyle = pk(EGG_SPOTS, i);
   ctx.lineWidth = 3;
   ctx.beginPath();
   for (let k = 0; k <= 6; k++) ctx.lineTo(x - 10 + k * 3.4, by + (k % 2 ? -3 : 2));
@@ -824,7 +827,7 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       ctx.fill();
       const sway = Math.sin(t * 1.2 + x) * 2;
       const greens = ["#4fb848", "#5cc451", "#46a842", "#6acb5a", "#3f9e3c"];
-      ctx.fillStyle = greens[c];
+      ctx.fillStyle = pk(greens, c);
       circle(ctx, x + sway, y - 95 * s, 36 * s);
       circle(ctx, x - 28 * s + sway, y - 72 * s, 26 * s);
       circle(ctx, x + 28 * s + sway, y - 74 * s, 27 * s);
@@ -835,7 +838,7 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
     case "pine": {
       ctx.fillStyle = "#7a4f2c";
       ctx.fillRect(x - 5 * s, y - 24 * s, 10 * s, 26 * s);
-      ctx.fillStyle = ["#2f7d45", "#358a4b", "#2a7040", "#3c9655", "#2f8048"][c];
+      ctx.fillStyle = pk(["#2f7d45", "#358a4b", "#2a7040", "#3c9655", "#2f8048"], c);
       for (let i = 0; i < 3; i++) {
         ctx.beginPath();
         ctx.moveTo(x - (34 - i * 7) * s, y - (20 + i * 30) * s);
@@ -846,7 +849,7 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       break;
     }
     case "bush": {
-      ctx.fillStyle = theme === "cave" ? "#3f7a5a" : ["#58b848", "#4caa45", "#62c357", "#47a040", "#5bbd4f"][c];
+      ctx.fillStyle = theme === "cave" ? "#3f7a5a" : pk(["#58b848", "#4caa45", "#62c357", "#47a040", "#5bbd4f"], c);
       circle(ctx, x - 14 * s, y - 10 * s, 15 * s);
       circle(ctx, x + 2 * s, y - 18 * s, 18 * s);
       circle(ctx, x + 18 * s, y - 10 * s, 14 * s);
@@ -865,8 +868,8 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x, y - 10 * s, x + sway, y - 20 * s);
       ctx.stroke();
-      const petals = ["#ff6fa1", "#ffd23f", "#ffffff", "#7cc8ff", "#ff9a4d"][c];
-      ctx.fillStyle = petals;
+      const petals = pk(["#ff6fa1", "#ffd23f", "#ffffff", "#7cc8ff", "#ff9a4d"], c);
+      ctx.fillStyle = petals ?? "#ffffff";
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + t * 0.2;
         circle(ctx, x + sway + Math.cos(a) * 5 * s, y - 20 * s + Math.sin(a) * 5 * s, 4 * s);
@@ -892,7 +895,7 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       roundRect(ctx, x - 4 * s, y - 14 * s, 8 * s, 15 * s, 3);
       ctx.fill();
       const glow = theme === "cave";
-      ctx.fillStyle = glow ? ["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"][c] : ["#ff4d3d", "#ff8a2a", "#c97b4a", "#ff4d3d", "#e05a9b"][c];
+      ctx.fillStyle = glow ? pk(["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"], c) : pk(["#ff4d3d", "#ff8a2a", "#c97b4a", "#ff4d3d", "#e05a9b"], c);
       if (glow) {
         ctx.globalAlpha = 0.3 + 0.15 * Math.sin(t * 2 + x);
         circle(ctx, x, y - 16 * s, 20 * s);
@@ -917,7 +920,7 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
     }
     case "crystal": {
       const cols = ["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"];
-      ctx.fillStyle = cols[c];
+      ctx.fillStyle = pk(cols, c);
       ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2 + x);
       circle(ctx, x, y - 16 * s, 26 * s);
       ctx.globalAlpha = 0.95;
@@ -967,7 +970,7 @@ function drawButterflies(ctx: Ctx, theme: Theme, camX: number, W: number, t: num
     const x = ax + Math.sin(t * 0.6 + i * 1.7) * 90;
     const y = 640 + Math.sin(t * 1.1 + i * 2.3) * 50 - (i % 3) * 30;
     const flap = Math.abs(Math.sin(t * 12 + i));
-    ctx.fillStyle = cols[i % cols.length];
+    ctx.fillStyle = pk(cols, i);
     ellipse(ctx, x - 4 * flap, y, 5 * flap + 1, 4);
     ellipse(ctx, x + 4 * flap, y, 5 * flap + 1, 4);
     ctx.fillStyle = "#3a2a1a";
