@@ -101,6 +101,8 @@ export function GamePlay({
       },
     });
     engineRef.current = engine;
+    // Dev-only handle for automated play-testing.
+    if (import.meta.env.DEV) (window as unknown as { __bb?: Engine }).__bb = engine;
     const ro = new ResizeObserver(() => {
       engine.resize(wrap.clientWidth, wrap.clientHeight);
       setPortrait(wrap.clientHeight > wrap.clientWidth);
