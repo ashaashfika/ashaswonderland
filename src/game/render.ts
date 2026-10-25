@@ -1,0 +1,983 @@
+// Canvas renderer. Every character is drawn faceless: shapes, colours and motion only.
+import type { Engine, Box, EnemyRt } from "./engine";
+import { R } from "./engine";
+import type { DecoDef, Form, Theme } from "./types";
+
+type Ctx = CanvasRenderingContext2D;
+
+interface Palette {
+  skyTop: string;
+  skyBottom: string;
+  far: string;
+  mid: string;
+  near: string;
+  sun: string | null;
+  cloud: string;
+}
+
+const PALETTES: Record<Theme, Palette> = {
+  field: { skyTop: "#5bb8f5", skyBottom: "#d6f1ff", far: "#a9dcb0", mid: "#7cc967", near: "#5fb34c", sun: "#fff3a6", cloud: "#ffffff" },
+  forest: { skyTop: "#6cc4d9", skyBottom: "#e3f6dc", far: "#9cc9a4", mid: "#4f9a58", near: "#3d8248", sun: "#fff6c4", cloud: "#f4fff4" },
+  hills: { skyTop: "#7ab8f0", skyBottom: "#ffe2b8", far: "#c3d99a", mid: "#9cca6a", near: "#7cb553", sun: "#ffd98a", cloud: "#fff8ee" },
+  river: { skyTop: "#4fb2f0", skyBottom: "#dff5ff", far: "#9ecfd8", mid: "#6fbf7a", near: "#4ea867", sun: "#fff7b0", cloud: "#ffffff" },
+  cave: { skyTop: "#1e1b2e", skyBottom: "#3a3550", far: "#2c2840", mid: "#3b3552", near: "#4a4362", sun: null, cloud: "#ffffff" },
+};
+
+export function render(e: Engine) {
+  const ctx = e.ctx;
+  const l = e.level;
+  const pal = PALETTES[l.theme];
+  const W = e.viewW;
+  const H = e.viewH;
+  const t = e.time;
+  const s = e.scale * e.dpr;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, e.canvas.width, e.canvas.height);
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+
+  drawBackground(ctx, l.theme, pal, e.cam.x, e.cam.y, W, H, t);
+
+  const shx = e.shake > 0 ? (Math.random() - 0.5) * 10 * e.shake : 0;
+  const shy = e.shake > 0 ? (Math.random() - 0.5) * 10 * e.shake : 0;
+  ctx.save();
+  ctx.translate(-Math.round(e.cam.x) + shx, -Math.round(e.cam.y) + shy);
+  const x0 = e.cam.x - 150;
+  const x1 = e.cam.x + W + 150;
+  const vis = (x: number, w = 0) => x + w > x0 && x < x1;
+
+  for (const wf of l.waterfalls) if (vis(wf.x, wf.w)) drawWaterfall(ctx, wf.x, wf.y, wf.w, wf.h, t);
+  for (const d of l.decos) if (vis(d.x - 80, 160)) drawDeco(ctx, d, t, l.theme);
+  for (const b of e.statics) if (vis(b.x, b.w)) drawSolid(ctx, b, l.theme);
+  for (const sg of l.signs) if (vis(sg.x - 60, 120)) drawSign(ctx, sg.x, sg.y, sg.text);
+  l.thorns.forEach((th) => vis(th.x, th.w) && drawThorns(ctx, th.x, th.y, th.w, th.dir ?? "up"));
+  l.springs.forEach((sp, i) => vis(sp.x - 30, 60) && drawSpring(ctx, sp.x, sp.y, sp.power, e.springAnim[i]));
+  l.checkpoints.forEach((c, i) => vis(c.x - 30, 60) && drawCheckpoint(ctx, c.x, c.y, e.checkpointsOn[i], e.lastCheckpoint === i, t));
+  l.stations.forEach((st) => vis(st.x - 40, 80) && drawStation(ctx, st.x, st.y, st.form, t, e.nearStation === st));
+  if (vis(l.flag.x - 40, 120)) drawFlag(ctx, l.flag.x, l.flag.y, t, e.flagRaise);
+  l.eggs.forEach((eg, i) => !e.eggsTaken[i] && vis(eg.x - 20, 40) && drawEgg(ctx, eg.x, eg.y, t, i, !!eg.hidden));
+  l.stars.forEach((st, i) => !e.starsTaken[i] && vis(st.x - 20, 40) && drawStar(ctx, st.x, st.y, t, i));
+
+  for (const sw of e.swings) drawSwing(ctx, sw.def.px, sw.def.py, sw.box);
+  for (const p of e.platforms) if (vis(p.box.x, p.box.w)) drawPlank(ctx, p.box, true);
+  for (const st of e.stones) if (vis(st.box.x, st.box.w)) drawStone(ctx, st.box, false, 0);
+  for (const c of e.crushers) {
+    if (!vis(c.box.x, c.box.w)) continue;
+    const groundY = c.topY + c.drop + c.box.h;
+    const k = c.phase === "up" ? 0.15 : c.phase === "shake" ? 0.35 + 0.2 * Math.sin(t * 40) : c.phase === "fall" ? 0.55 : 0.3;
+    ctx.fillStyle = `rgba(30,20,10,${k})`;
+    ellipse(ctx, c.box.x + c.box.w / 2, groundY - 2, c.box.w * 0.6, 7);
+    const jitter = c.phase === "shake" ? Math.sin(t * 60) * 2.5 : 0;
+    drawStone(ctx, { ...c.box, x: c.box.x + jitter }, true, c.phase === "shake" ? 1 : 0);
+  }
+  for (const en of e.enemies) if (vis(en.x - 40, 80)) drawEnemy(ctx, en, t);
+
+  drawButterflies(ctx, l.theme, e.cam.x, W, t);
+
+  // Trail + player
+  const p = e.player;
+  if (e.opts.trail !== "none" && p.dead <= 0) {
+    e.trailPts.forEach((tp, i) => {
+      const a = tp.life / 0.35;
+      ctx.fillStyle = e.opts.trail === "rainbow" ? `hsla(${(t * 200 + i * 12) % 360},90%,60%,${a * 0.5})` : `rgba(255,236,140,${a * 0.6})`;
+      circle(ctx, tp.x + (e.opts.trail === "sparkle" ? Math.sin(i * 2.3) * 6 : 0), tp.y, R * 0.55 * a);
+    });
+  }
+  if (p.dead <= 0) {
+    const blink = p.invuln > 0 && Math.floor(t * 12) % 2 === 0;
+    if (!blink) drawBall(ctx, p.x, p.y, p.form, p.rot, p.sx, p.sy, p.wobble, p.inDeep);
+  }
+
+  for (const w of l.water) if (vis(w.x, w.w)) drawWater(ctx, w.x, w.y, w.w, w.h, w.deep, t);
+
+  // Particles
+  for (const pt of e.particles) {
+    const a = Math.max(0, pt.life / pt.max);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = pt.color;
+    ctx.strokeStyle = pt.color;
+    if (pt.shape === "star") starPath(ctx, pt.x, pt.y, pt.size, pt.size * 0.45, 5, t * 4), ctx.fill();
+    else if (pt.shape === "ring") {
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (pt.shape === "shard") {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.life * 10);
+      ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.6);
+      ctx.restore();
+    } else circle(ctx, pt.x, pt.y, pt.size * a + 0.5);
+  }
+  ctx.globalAlpha = 1;
+  ctx.font = "700 18px Fredoka, Nunito, sans-serif";
+  ctx.textAlign = "center";
+  for (const f of e.floats) {
+    ctx.globalAlpha = Math.min(1, f.life * 2);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#3b2a14";
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = "#fff6c4";
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  if (l.theme === "cave") {
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(10,5,25,0.55)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// ---------------------------------------------------------------------------
+function circle(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+  ctx.fill();
+}
+function ellipse(ctx: Ctx, x: number, y: number, rx: number, ry: number) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+function starPath(ctx: Ctx, x: number, y: number, ro: number, ri: number, n: number, rot: number) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 === 0 ? ro : ri;
+    const a = rot + (i * Math.PI) / n - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath();
+}
+function hash(n: number) {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// ---------------------------------------------------------------------------
+function drawBackground(ctx: Ctx, theme: Theme, pal: Palette, camX: number, camY: number, W: number, H: number, t: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, pal.skyTop);
+  g.addColorStop(1, pal.skyBottom);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  const yOff = -camY * 0.08;
+
+  if (theme === "cave") {
+    // Distant glowing crystals and stalactites.
+    for (let i = 0; i < 40; i++) {
+      const x = ((i * 173 - camX * 0.2) % (W + 200) + W + 200) % (W + 200) - 100;
+      const y = (hash(i) * H * 0.8) + yOff;
+      const a = 0.3 + 0.3 * Math.sin(t * 1.5 + i);
+      ctx.fillStyle = i % 3 === 0 ? `rgba(120,230,255,${a})` : i % 3 === 1 ? `rgba(255,150,220,${a})` : `rgba(180,255,170,${a})`;
+      circle(ctx, x, y, 1.5 + hash(i + 5) * 2);
+    }
+    hillLayer(ctx, camX * 0.25, H * 0.55 + yOff, W, H, pal.far, 160, 0.006, 3);
+    ctx.fillStyle = pal.mid;
+    for (let i = -1; i < W / 90 + 2; i++) {
+      const wx = Math.floor(camX * 0.35 / 90) + i;
+      const x = wx * 90 - camX * 0.35;
+      const h = 40 + hash(wx) * 90;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 45, h);
+      ctx.lineTo(x + 90, 0);
+      ctx.fill();
+    }
+    hillLayer(ctx, camX * 0.45, H * 0.72 + yOff, W, H, pal.near, 90, 0.01, 7);
+    return;
+  }
+
+  if (pal.sun) {
+    const sx = W * 0.8, sy = 80 + yOff;
+    const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 110);
+    sg.addColorStop(0, "rgba(255,250,210,0.9)");
+    sg.addColorStop(1, "rgba(255,250,210,0)");
+    ctx.fillStyle = sg;
+    circle(ctx, sx, sy, 110);
+    ctx.fillStyle = pal.sun;
+    circle(ctx, sx, sy, 38);
+  }
+  // Clouds drift slowly.
+  for (let i = 0; i < 7; i++) {
+    const span = W + 400;
+    const x = (((i * 337 + t * (8 + (i % 3) * 5) - camX * 0.08) % span) + span) % span - 200;
+    const y = 40 + ((i * 61) % 150) + yOff;
+    drawCloud(ctx, x, y, 0.7 + (i % 3) * 0.25, pal.cloud);
+  }
+  // Birds (simple wing strokes).
+  ctx.strokeStyle = "rgba(40,60,80,0.55)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const span = W + 300;
+    const x = (((i * 260 + t * (40 + i * 7)) % span) + span) % span - 150;
+    const y = 70 + i * 30 + Math.sin(t * 1.3 + i) * 10 + yOff;
+    const f = Math.sin(t * 9 + i * 2) * 5;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y - f);
+    ctx.quadraticCurveTo(x - 4, y - 3, x, y);
+    ctx.quadraticCurveTo(x + 4, y - 3, x + 9, y - f);
+    ctx.stroke();
+  }
+  const farAmp = theme === "river" ? 130 : 70;
+  hillLayer(ctx, camX * 0.15, H * 0.5 + yOff, W, H, pal.far, farAmp, theme === "river" ? 0.004 : 0.005, 1);
+  hillLayer(ctx, camX * 0.3, H * 0.62 + yOff, W, H, pal.mid, 50, 0.008, 4);
+  // Tree silhouettes on the middle hills.
+  ctx.fillStyle = pal.near;
+  for (let i = -1; i < W / 70 + 2; i++) {
+    const wx = Math.floor(camX * 0.3 / 70) + i;
+    if (hash(wx) < 0.45) continue;
+    const x = wx * 70 - camX * 0.3 + hash(wx + 3) * 30;
+    const base = H * 0.62 + yOff + Math.sin((x + camX * 0.3) * 0.008 + 4) * 50 + Math.sin((x + camX * 0.3) * 0.019 + 4) * 15 + 6;
+    if (theme === "forest") {
+      ctx.beginPath();
+      ctx.moveTo(x - 16, base);
+      ctx.lineTo(x, base - 60 - hash(wx) * 30);
+      ctx.lineTo(x + 16, base);
+      ctx.fill();
+    } else {
+      circle(ctx, x, base - 22, 18 + hash(wx + 1) * 8);
+    }
+  }
+  hillLayer(ctx, camX * 0.45, H * 0.74 + yOff, W, H, pal.near, 40, 0.011, 9);
+}
+
+function hillLayer(ctx: Ctx, off: number, base: number, W: number, H: number, color: string, amp: number, freq: number, seed: number) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 20; x += 20) {
+    const wx = x + off;
+    ctx.lineTo(x, base + Math.sin(wx * freq + seed) * amp + Math.sin(wx * freq * 2.4 + seed) * amp * 0.3);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCloud(ctx: Ctx, x: number, y: number, s: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.9;
+  circle(ctx, x, y, 22 * s);
+  circle(ctx, x + 24 * s, y - 10 * s, 28 * s);
+  circle(ctx, x + 52 * s, y, 22 * s);
+  ellipse(ctx, x + 26 * s, y + 8 * s, 46 * s, 14 * s);
+  ctx.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------------------
+function drawSolid(ctx: Ctx, b: Box, theme: Theme) {
+  if (b.kind === "wood") return drawPlank(ctx, b, false);
+  const dark = theme === "cave";
+  let body = "#a8693a", dots = "#8d552c", top = "#6fcf4a", topLight = "#9be86b", edge = "#4d9e33";
+  if (b.kind === "rock") {
+    body = dark ? "#5b5470" : "#8a8f99"; dots = dark ? "#4a4460" : "#757a84";
+    top = dark ? "#6bbf8a" : "#a9b0b8"; topLight = dark ? "#9be3ae" : "#c9cfd6"; edge = dark ? "#4b9a6a" : "#8d949c";
+  } else if (b.kind === "ice") {
+    body = "#8fd0ee"; dots = "#b9e6f8"; top = "#e8fbff"; topLight = "#ffffff"; edge = "#a8def3";
+  }
+  ctx.fillStyle = body;
+  roundRect(ctx, b.x, b.y, b.w, b.h, 8);
+  ctx.fill();
+  // Texture dots (deterministic).
+  ctx.fillStyle = dots;
+  const n = Math.floor((b.w * Math.min(b.h, 200)) / 2600);
+  for (let i = 0; i < n; i++) {
+    const hx = b.x + 10 + hash(b.x + i * 7.13) * (b.w - 20);
+    const hy = b.y + 26 + hash(b.y + i * 3.71 + b.x) * Math.max(4, Math.min(b.h, 200) - 36);
+    ellipse(ctx, hx, hy, 5 + hash(i) * 6, 3 + hash(i + 1) * 3);
+  }
+  // Top surface
+  ctx.fillStyle = edge;
+  roundRect(ctx, b.x - 2, b.y - 2, b.w + 4, 16, 8);
+  ctx.fill();
+  ctx.fillStyle = top;
+  roundRect(ctx, b.x - 2, b.y - 3, b.w + 4, 12, 7);
+  ctx.fill();
+  ctx.fillStyle = topLight;
+  roundRect(ctx, b.x + 4, b.y - 2, b.w - 8, 4, 2);
+  ctx.fill();
+  if (b.kind === "grass" || (dark && b.kind === "rock")) {
+    // Scalloped grass lip
+    ctx.fillStyle = edge;
+    for (let x = b.x + 6; x < b.x + b.w - 4; x += 14) ellipse(ctx, x, b.y + 12, 7, 5);
+  }
+}
+
+function drawPlank(ctx: Ctx, b: Box, metal: boolean) {
+  ctx.fillStyle = metal ? "#c98b4e" : "#c48a4a";
+  roundRect(ctx, b.x, b.y, b.w, b.h, 5);
+  ctx.fill();
+  ctx.fillStyle = "#e3ac68";
+  roundRect(ctx, b.x + 2, b.y + 1, b.w - 4, 5, 3);
+  ctx.fill();
+  ctx.strokeStyle = "#8a5a2b";
+  ctx.lineWidth = 2;
+  for (let x = b.x + 30; x < b.x + b.w - 10; x += 30) {
+    ctx.beginPath();
+    ctx.moveTo(x, b.y + 3);
+    ctx.lineTo(x, b.y + b.h - 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#6b4520";
+  circle(ctx, b.x + 8, b.y + b.h / 2 + 2, 2);
+  circle(ctx, b.x + b.w - 8, b.y + b.h / 2 + 2, 2);
+}
+
+function drawSwing(ctx: Ctx, px: number, py: number, b: Box) {
+  ctx.strokeStyle = "#7a5530";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(b.x + 10, b.y + 2);
+  ctx.moveTo(px, py);
+  ctx.lineTo(b.x + b.w - 10, b.y + 2);
+  ctx.stroke();
+  ctx.fillStyle = "#5a5f6a";
+  circle(ctx, px, py, 7);
+  ctx.fillStyle = "#9aa1ad";
+  circle(ctx, px - 2, py - 2, 3);
+  drawPlank(ctx, b, false);
+}
+
+function drawStone(ctx: Ctx, b: { x: number; y: number; w: number; h: number }, heavy: boolean, warn: number) {
+  ctx.fillStyle = "rgba(0,0,0,0.15)";
+  roundRect(ctx, b.x + 3, b.y + 4, b.w, b.h, 10);
+  ctx.fill();
+  const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+  g.addColorStop(0, heavy ? "#8d8a99" : "#a9a6b2");
+  g.addColorStop(1, heavy ? "#5f5c6c" : "#7d7a88");
+  ctx.fillStyle = g;
+  roundRect(ctx, b.x, b.y, b.w, b.h, 10);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(50,45,60,0.5)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(b.x + b.w * 0.2, b.y + b.h * 0.3);
+  ctx.lineTo(b.x + b.w * 0.4, b.y + b.h * 0.5);
+  ctx.lineTo(b.x + b.w * 0.35, b.y + b.h * 0.75);
+  ctx.moveTo(b.x + b.w * 0.7, b.y + b.h * 0.2);
+  ctx.lineTo(b.x + b.w * 0.6, b.y + b.h * 0.45);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  roundRect(ctx, b.x + 6, b.y + 5, b.w - 12, 6, 3);
+  ctx.fill();
+  if (heavy) {
+    // Metal bands + warning stripes at the bottom edge.
+    ctx.fillStyle = "#4a4756";
+    ctx.fillRect(b.x, b.y + b.h * 0.42, b.w, 8);
+    ctx.fillStyle = warn ? "#ff5a4f" : "#ffcc33";
+    for (let x = b.x + 4; x < b.x + b.w - 8; x += 16) {
+      ctx.beginPath();
+      ctx.moveTo(x, b.y + b.h);
+      ctx.lineTo(x + 8, b.y + b.h - 10);
+      ctx.lineTo(x + 14, b.y + b.h - 10);
+      ctx.lineTo(x + 6, b.y + b.h);
+      ctx.fill();
+    }
+  }
+}
+
+function drawThorns(ctx: Ctx, x: number, y: number, w: number, dir: "up" | "down") {
+  const n = Math.max(1, Math.floor(w / 14));
+  const sw = w / n;
+  const sgn = dir === "up" ? -1 : 1;
+  ctx.fillStyle = "#4e3a54";
+  ctx.fillRect(x, dir === "up" ? y - 4 : y, w, 4);
+  for (let i = 0; i < n; i++) {
+    const bx = x + i * sw;
+    ctx.fillStyle = "#5c4563";
+    ctx.beginPath();
+    ctx.moveTo(bx, y);
+    ctx.lineTo(bx + sw / 2, y + sgn * 18);
+    ctx.lineTo(bx + sw, y);
+    ctx.fill();
+    ctx.fillStyle = "#e7d7ec";
+    ctx.beginPath();
+    ctx.moveTo(bx + sw / 2 - 2, y + sgn * 12);
+    ctx.lineTo(bx + sw / 2, y + sgn * 18);
+    ctx.lineTo(bx + sw / 2 + 2, y + sgn * 12);
+    ctx.fill();
+  }
+}
+
+function drawSpring(ctx: Ctx, x: number, y: number, power: 1 | 2 | 3, anim: number) {
+  const col = power === 1 ? "#3bb7ff" : power === 2 ? "#ffad1f" : "#ff4f7b";
+  const h = 20 - Math.sin(anim * Math.PI) * 10 + anim * 6;
+  ctx.fillStyle = "#5d6470";
+  roundRect(ctx, x - 22, y - 5, 44, 5, 2);
+  ctx.fill();
+  ctx.strokeStyle = "#9aa3b0";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const coils = 3 + power;
+  for (let i = 0; i <= coils; i++) {
+    const cy = y - 5 - (h * i) / coils;
+    ctx.lineTo(x + (i % 2 ? 12 : -12), cy);
+  }
+  ctx.stroke();
+  ctx.fillStyle = col;
+  roundRect(ctx, x - 24, y - 9 - h, 48, 9, 4);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  roundRect(ctx, x - 20, y - 8 - h, 40, 3, 2);
+  ctx.fill();
+  // Power pips
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < power; i++) circle(ctx, x - (power - 1) * 5 + i * 10, y - 4.5 - h, 1.8);
+}
+
+function drawCheckpoint(ctx: Ctx, x: number, y: number, on: boolean, latest: boolean, t: number) {
+  if (on) {
+    const g = ctx.createRadialGradient(x, y - 50, 4, x, y - 50, 60);
+    g.addColorStop(0, `rgba(125,255,138,${latest ? 0.45 + 0.15 * Math.sin(t * 4) : 0.2})`);
+    g.addColorStop(1, "rgba(125,255,138,0)");
+    ctx.fillStyle = g;
+    circle(ctx, x, y - 50, 60);
+  }
+  ctx.fillStyle = "#6d5a48";
+  roundRect(ctx, x - 3, y - 80, 6, 80, 3);
+  ctx.fill();
+  ctx.fillStyle = "#4b3c30";
+  ellipse(ctx, x, y, 12, 4);
+  const wave = Math.sin(t * 5) * 3;
+  ctx.fillStyle = on ? "#3fd46a" : "#b9b4ab";
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y - 80);
+  ctx.quadraticCurveTo(x + 18, y - 76 + wave, x + 34, y - 70);
+  ctx.quadraticCurveTo(x + 18, y - 62 - wave, x + 3, y - 58);
+  ctx.fill();
+  ctx.fillStyle = on ? "#c9ffd4" : "#e6e2da";
+  circle(ctx, x, y - 82, 5);
+}
+
+const FORM_COL: Record<Form, string> = { normal: "#ff4d3d", stone: "#9a98a6", balloon: "#64cdfa" };
+
+function drawStation(ctx: Ctx, x: number, y: number, form: Form, t: number, near: boolean) {
+  // Pedestal
+  ctx.fillStyle = "#857b92";
+  roundRect(ctx, x - 22, y - 26, 44, 26, 6);
+  ctx.fill();
+  ctx.fillStyle = "#a59cb2";
+  roundRect(ctx, x - 26, y - 32, 52, 10, 5);
+  ctx.fill();
+  // Glow ring
+  const cy = y - 62 + Math.sin(t * 2.5) * 4;
+  const glow = ctx.createRadialGradient(x, cy, 4, x, cy, near ? 50 : 38);
+  glow.addColorStop(0, FORM_COL[form] + "aa");
+  glow.addColorStop(1, FORM_COL[form] + "00");
+  ctx.fillStyle = glow;
+  circle(ctx, x, cy, near ? 50 : 38);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.lineDashOffset = -t * 20;
+  ctx.beginPath();
+  ctx.arc(x, cy, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  drawBall(ctx, x, cy, form, t * 1.5, 0.7, 0.7, t, false);
+  if (near) {
+    ctx.fillStyle = "#ffffff";
+    starPath(ctx, x + 22, cy - 22, 6, 2.5, 4, t * 3);
+    ctx.fill();
+  }
+}
+
+function drawFlag(ctx: Ctx, x: number, y: number, t: number, raise: number) {
+  ctx.fillStyle = "#e9e3d5";
+  roundRect(ctx, x - 3, y - 170, 6, 170, 3);
+  ctx.fill();
+  ctx.fillStyle = "#ffd23f";
+  circle(ctx, x, y - 172, 7);
+  ctx.fillStyle = "#7a6a55";
+  roundRect(ctx, x - 14, y - 8, 28, 8, 3);
+  ctx.fill();
+  const fy = y - 100 - raise * 60;
+  const amp = 4 + raise * 4;
+  ctx.fillStyle = "#ff4d3d";
+  ctx.beginPath();
+  ctx.moveTo(x + 3, fy - 30);
+  for (let i = 0; i <= 10; i++) {
+    const fx = x + 3 + i * 6;
+    ctx.lineTo(fx, fy - 30 + Math.sin(t * 6 + i * 0.6) * amp * (i / 10));
+  }
+  for (let i = 10; i >= 0; i--) {
+    const fx = x + 3 + i * 6;
+    ctx.lineTo(fx, fy + 10 + Math.sin(t * 6 + i * 0.6) * amp * (i / 10));
+  }
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < 3; i++) {
+    const fx = x + 18 + i * 14;
+    starPath(ctx, fx, fy - 10 + Math.sin(t * 6 + (i * 14) / 10) * amp * 0.5, 4, 1.8, 5, 0);
+    ctx.fill();
+  }
+}
+
+const EGG_SPOTS = ["#ff8fb1", "#7ccfff", "#a0e870", "#ffb84d", "#c49bff"];
+
+function drawEgg(ctx: Ctx, x: number, y: number, t: number, i: number, hidden: boolean) {
+  const by = y + Math.sin(t * 3 + i) * 4;
+  const g = ctx.createRadialGradient(x, by, 2, x, by, 30);
+  g.addColorStop(0, hidden ? "rgba(255,215,120,0.55)" : "rgba(255,255,220,0.45)");
+  g.addColorStop(1, "rgba(255,255,220,0)");
+  ctx.fillStyle = g;
+  circle(ctx, x, by, 30);
+  ctx.fillStyle = "#fff8ea";
+  ctx.beginPath();
+  ctx.ellipse(x, by, 11, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = EGG_SPOTS[i % EGG_SPOTS.length];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let k = 0; k <= 6; k++) ctx.lineTo(x - 10 + k * 3.4, by + (k % 2 ? -3 : 2));
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ellipse(ctx, x - 4, by - 6, 3, 4);
+  if (Math.sin(t * 4 + i * 1.7) > 0.8) {
+    ctx.fillStyle = "#ffffff";
+    starPath(ctx, x + 10, by - 12, 4, 1.5, 4, 0);
+    ctx.fill();
+  }
+}
+
+function drawStar(ctx: Ctx, x: number, y: number, t: number, i: number) {
+  const by = y + Math.sin(t * 2.6 + i) * 5;
+  const sc = 1 + Math.sin(t * 5 + i) * 0.08;
+  const g = ctx.createRadialGradient(x, by, 2, x, by, 34);
+  g.addColorStop(0, "rgba(255,220,80,0.55)");
+  g.addColorStop(1, "rgba(255,220,80,0)");
+  ctx.fillStyle = g;
+  circle(ctx, x, by, 34);
+  ctx.fillStyle = "#ffcc1f";
+  starPath(ctx, x, by, 16 * sc, 7.5 * sc, 5, Math.sin(t * 2 + i) * 0.3);
+  ctx.fill();
+  ctx.strokeStyle = "#e69a00";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  circle(ctx, x - 4, by - 5, 3);
+}
+
+function drawEnemy(ctx: Ctx, en: EnemyRt, t: number) {
+  const x = en.x;
+  const y = en.y;
+  if (!en.alive) {
+    if (en.deadT > 0.6) return;
+    ctx.globalAlpha = 1 - en.deadT / 0.6;
+    ctx.fillStyle = en.kind === "bug" ? "#ff8a2a" : "#2fcfa9";
+    ellipse(ctx, x, y - 4, en.w * 0.6, 5);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ellipse(ctx, x, en.baseY - 1, en.w * 0.45, 4);
+  if (en.kind === "bug") {
+    const step = Math.sin(t * 14);
+    ctx.strokeStyle = "#3a2a1a";
+    ctx.lineWidth = 2.5;
+    for (let i = -1; i <= 1; i++) {
+      const lx = x + i * 10;
+      ctx.beginPath();
+      ctx.moveTo(lx, y - 8);
+      ctx.lineTo(lx + (i % 2 === 0 ? step : -step) * 4, y);
+      ctx.stroke();
+    }
+    const g = ctx.createLinearGradient(x, y - en.h, x, y);
+    g.addColorStop(0, "#ffb347");
+    g.addColorStop(1, "#ff7a1a");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 9, en.w / 2, en.h * 0.62, 0, Math.PI, 0);
+    ctx.lineTo(x + en.w / 2, y - 7);
+    ctx.lineTo(x - en.w / 2, y - 7);
+    ctx.fill();
+    // Shell stripes (no face)
+    ctx.strokeStyle = "#8a3d0a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 9 - en.h * 0.6);
+    ctx.lineTo(x, y - 8);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.4)";
+    ellipse(ctx, x - 8, y - 17, 5, 2.5);
+  } else if (en.kind === "bouncer") {
+    const air = (en.baseY - en.y) / 120;
+    const sq = air < 0.08 ? 1.25 : 1 - air * 0.12;
+    const w = (en.w / 2) * sq;
+    const h = en.h * (2 - sq) * 0.5;
+    const g = ctx.createRadialGradient(x - 5, y - h - 6, 2, x, y - h, w + 6);
+    g.addColorStop(0, "#9ff5dc");
+    g.addColorStop(1, "#1fbf96");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y - h, w, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ellipse(ctx, x - w * 0.35, y - h * 1.45, w * 0.25, h * 0.18);
+  } else {
+    // Spiky dome — never safe to stomp.
+    ctx.fillStyle = "#4c3a63";
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI + (i + 0.5) * (Math.PI / n);
+      const cx = x + Math.cos(a) * en.w * 0.42;
+      const cy = y - 6 + Math.sin(a) * en.h * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a + 1.4) * 6, cy + Math.sin(a + 1.4) * 6);
+      ctx.lineTo(x + Math.cos(a) * en.w * 0.72, y - 6 + Math.sin(a) * en.h * 1.25);
+      ctx.lineTo(cx + Math.cos(a - 1.4) * 6, cy + Math.sin(a - 1.4) * 6);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#8a6bb0";
+    ctx.beginPath();
+    ctx.ellipse(x, y - 4, en.w * 0.45, en.h * 0.8, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = "#5e4780";
+    ctx.fillRect(x - en.w * 0.45, y - 5, en.w * 0.9, 5);
+    const step = Math.sin(t * 10) * 3;
+    ctx.fillStyle = "#3a2c4c";
+    ellipse(ctx, x - 9 + step, y - 1, 5, 3);
+    ellipse(ctx, x + 9 - step, y - 1, 5, 3);
+  }
+}
+
+export function drawBall(ctx: Ctx, x: number, y: number, form: Form, rot: number, sx: number, sy: number, wobble: number, underwater: boolean) {
+  ctx.save();
+  if (form === "balloon") {
+    const bob = Math.sin(wobble * 3) * 2;
+    ctx.strokeStyle = "#f5f5f5";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y + R * sy + 4);
+    ctx.quadraticCurveTo(x + Math.sin(wobble * 4) * 6, y + R + 14, x - 2, y + R + 24);
+    ctx.stroke();
+    ctx.translate(x, y + bob);
+    ctx.scale(sx * 1.05, sy * 1.12);
+    const g = ctx.createRadialGradient(-6, -8, 2, 0, 0, R + 4);
+    g.addColorStop(0, "#d4f3ff");
+    g.addColorStop(0.5, "#64cdfa");
+    g.addColorStop(1, "#2a97d8");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, R, R + 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2a97d8";
+    ctx.beginPath();
+    ctx.moveTo(-4, R);
+    ctx.lineTo(4, R);
+    ctx.lineTo(0, R - 5);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ellipse(ctx, -7, -10, 4, 7);
+    ctx.restore();
+    return;
+  }
+  // Shadow-less ball with squash/stretch, rotating band shows rolling.
+  ctx.translate(x, y + R * (1 - sy));
+  ctx.scale(sx, sy);
+  const stone = form === "stone";
+  const g = ctx.createRadialGradient(-6, -7, 2, 0, 0, R + 2);
+  if (stone) {
+    g.addColorStop(0, "#d6d4de");
+    g.addColorStop(0.6, "#9a98a6");
+    g.addColorStop(1, "#6a6878");
+  } else {
+    g.addColorStop(0, "#ff9a85");
+    g.addColorStop(0.55, "#ff3b2f");
+    g.addColorStop(1, "#c41f1a");
+  }
+  ctx.fillStyle = g;
+  circle(ctx, 0, 0, R);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.rotate(rot);
+  if (stone) {
+    ctx.strokeStyle = "rgba(60,55,70,0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-12, -6);
+    ctx.lineTo(-3, -1);
+    ctx.lineTo(-6, 9);
+    ctx.moveTo(6, -12);
+    ctx.lineTo(9, 2);
+    ctx.lineTo(15, 6);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(70,65,80,0.35)";
+    circle(ctx, 8, -5, 3);
+    circle(ctx, -9, 8, 2.5);
+  } else {
+    ctx.strokeStyle = "rgba(255,210,200,0.35)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.62, -0.6, 0.6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 0.62, Math.PI - 0.6, Math.PI + 0.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Fixed shine highlight (not a face).
+  ctx.fillStyle = stone ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.6)";
+  ellipse(ctx, -6, -8, 5, 3.5);
+  if (underwater) {
+    ctx.strokeStyle = "rgba(220,245,255,0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, R + 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWater(ctx: Ctx, x: number, y: number, w: number, h: number, deep: boolean, t: number) {
+  const g = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 300));
+  g.addColorStop(0, deep ? "rgba(52,160,230,0.62)" : "rgba(110,200,245,0.5)");
+  g.addColorStop(1, deep ? "rgba(20,80,170,0.78)" : "rgba(80,170,230,0.6)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  for (let px = x; px <= x + w; px += 10) ctx.lineTo(px, y + Math.sin(px * 0.05 + t * 3) * 2.5);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(235,250,255,0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let px = x; px <= x + w; px += 10) ctx.lineTo(px, y + Math.sin(px * 0.05 + t * 3) * 2.5);
+  ctx.stroke();
+  if (deep) {
+    // Light rays
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    for (let i = 0; i < w / 120; i++) {
+      const rx = x + 40 + i * 120 + Math.sin(t * 0.7 + i) * 20;
+      ctx.beginPath();
+      ctx.moveTo(rx, y);
+      ctx.lineTo(rx + 30, y);
+      ctx.lineTo(rx + 70, y + Math.min(h, 260));
+      ctx.lineTo(rx + 20, y + Math.min(h, 260));
+      ctx.fill();
+    }
+  }
+}
+
+function drawWaterfall(ctx: Ctx, x: number, y: number, w: number, h: number, t: number) {
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, "rgba(120,200,250,0.55)");
+  g.addColorStop(0.5, "rgba(200,240,255,0.75)");
+  g.addColorStop(1, "rgba(120,200,250,0.55)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const lx = x + 8 + i * (w - 16) / 5;
+    const off = (t * 220 + i * 50) % 80;
+    ctx.beginPath();
+    for (let yy = y - 80 + off; yy < y + h; yy += 80) {
+      ctx.moveTo(lx, yy);
+      ctx.lineTo(lx, yy + 40);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  for (let i = 0; i < 7; i++) circle(ctx, x + (i / 6) * w, y + h - 4 + Math.sin(t * 6 + i) * 3, 9);
+}
+
+function drawSign(ctx: Ctx, x: number, y: number, text: string) {
+  ctx.font = "700 13px Fredoka, Nunito, sans-serif";
+  const tw = ctx.measureText(text).width + 18;
+  ctx.fillStyle = "#7a5530";
+  ctx.fillRect(x - 3, y - 54, 6, 54);
+  ctx.fillStyle = "#e9c48a";
+  roundRect(ctx, x - tw / 2, y - 80, tw, 30, 6);
+  ctx.fill();
+  ctx.strokeStyle = "#a0713e";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#4a3016";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x, y - 65);
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
+  const { x, y, s, c } = d;
+  switch (d.kind) {
+    case "tree": {
+      ctx.fillStyle = "#8a5a33";
+      roundRect(ctx, x - 7 * s, y - 70 * s, 14 * s, 72 * s, 4);
+      ctx.fill();
+      const sway = Math.sin(t * 1.2 + x) * 2;
+      const greens = ["#4fb848", "#5cc451", "#46a842", "#6acb5a", "#3f9e3c"];
+      ctx.fillStyle = greens[c];
+      circle(ctx, x + sway, y - 95 * s, 36 * s);
+      circle(ctx, x - 28 * s + sway, y - 72 * s, 26 * s);
+      circle(ctx, x + 28 * s + sway, y - 74 * s, 27 * s);
+      ctx.fillStyle = "rgba(255,255,255,0.15)";
+      circle(ctx, x - 10 * s + sway, y - 108 * s, 14 * s);
+      break;
+    }
+    case "pine": {
+      ctx.fillStyle = "#7a4f2c";
+      ctx.fillRect(x - 5 * s, y - 24 * s, 10 * s, 26 * s);
+      ctx.fillStyle = ["#2f7d45", "#358a4b", "#2a7040", "#3c9655", "#2f8048"][c];
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x - (34 - i * 7) * s, y - (20 + i * 30) * s);
+        ctx.lineTo(x, y - (70 + i * 30) * s);
+        ctx.lineTo(x + (34 - i * 7) * s, y - (20 + i * 30) * s);
+        ctx.fill();
+      }
+      break;
+    }
+    case "bush": {
+      ctx.fillStyle = theme === "cave" ? "#3f7a5a" : ["#58b848", "#4caa45", "#62c357", "#47a040", "#5bbd4f"][c];
+      circle(ctx, x - 14 * s, y - 10 * s, 15 * s);
+      circle(ctx, x + 2 * s, y - 18 * s, 18 * s);
+      circle(ctx, x + 18 * s, y - 10 * s, 14 * s);
+      ctx.fillStyle = "#ff7aa8";
+      if (c % 2 === 0) {
+        circle(ctx, x - 6 * s, y - 20 * s, 3);
+        circle(ctx, x + 12 * s, y - 14 * s, 3);
+      }
+      break;
+    }
+    case "flower": {
+      const sway = Math.sin(t * 2 + x * 0.1) * 3 * s;
+      ctx.strokeStyle = "#3f9e3c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x, y - 10 * s, x + sway, y - 20 * s);
+      ctx.stroke();
+      const petals = ["#ff6fa1", "#ffd23f", "#ffffff", "#7cc8ff", "#ff9a4d"][c];
+      ctx.fillStyle = petals;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + t * 0.2;
+        circle(ctx, x + sway + Math.cos(a) * 5 * s, y - 20 * s + Math.sin(a) * 5 * s, 4 * s);
+      }
+      ctx.fillStyle = "#ffb000";
+      circle(ctx, x + sway, y - 20 * s, 3 * s);
+      break;
+    }
+    case "grass": {
+      ctx.strokeStyle = theme === "hills" ? "#6fb246" : "#3f9e3c";
+      ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        const sway = Math.sin(t * 2.2 + x * 0.05 + i) * 3;
+        ctx.beginPath();
+        ctx.moveTo(x + i * 4, y);
+        ctx.quadraticCurveTo(x + i * 5, y - 8 * s, x + i * 6 + sway, y - (12 + Math.abs(i) * -2 + 4) * s);
+        ctx.stroke();
+      }
+      break;
+    }
+    case "mushroom": {
+      ctx.fillStyle = "#f6ead2";
+      roundRect(ctx, x - 4 * s, y - 14 * s, 8 * s, 15 * s, 3);
+      ctx.fill();
+      const glow = theme === "cave";
+      ctx.fillStyle = glow ? ["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"][c] : ["#ff4d3d", "#ff8a2a", "#c97b4a", "#ff4d3d", "#e05a9b"][c];
+      if (glow) {
+        ctx.globalAlpha = 0.3 + 0.15 * Math.sin(t * 2 + x);
+        circle(ctx, x, y - 16 * s, 20 * s);
+        ctx.globalAlpha = 1;
+      }
+      ctx.beginPath();
+      ctx.ellipse(x, y - 14 * s, 13 * s, 9 * s, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      circle(ctx, x - 5 * s, y - 18 * s, 2.2 * s);
+      circle(ctx, x + 5 * s, y - 17 * s, 1.8 * s);
+      break;
+    }
+    case "rock": {
+      ctx.fillStyle = theme === "cave" ? "#4c4566" : "#9ea4ab";
+      ctx.beginPath();
+      ctx.ellipse(x, y - 4, 16 * s, 11 * s, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      ellipse(ctx, x - 5 * s, y - 9 * s, 5 * s, 2.5 * s);
+      break;
+    }
+    case "crystal": {
+      const cols = ["#7ef0ff", "#ff8fe0", "#9dff8f", "#ffd27a", "#8fb7ff"];
+      ctx.fillStyle = cols[c];
+      ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2 + x);
+      circle(ctx, x, y - 16 * s, 26 * s);
+      ctx.globalAlpha = 0.95;
+      for (let i = -1; i <= 1; i++) {
+        const h = (i === 0 ? 34 : 22) * s;
+        ctx.beginPath();
+        ctx.moveTo(x + i * 9 * s - 5 * s, y);
+        ctx.lineTo(x + i * 11 * s, y - h);
+        ctx.lineTo(x + i * 9 * s + 5 * s, y);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case "reed": {
+      ctx.strokeStyle = "#5a9a3c";
+      ctx.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) {
+        const sway = Math.sin(t * 1.8 + x * 0.04 + i) * 3;
+        ctx.beginPath();
+        ctx.moveTo(x + i * 5, y);
+        ctx.lineTo(x + i * 6 + sway, y - 30 * s);
+        ctx.stroke();
+        ctx.fillStyle = "#8a5a33";
+        ellipse(ctx, x + i * 6 + sway, y - 32 * s, 2.5, 6 * s);
+      }
+      break;
+    }
+  }
+}
+
+function drawButterflies(ctx: Ctx, theme: Theme, camX: number, W: number, t: number) {
+  if (theme === "cave") {
+    // Fireflies instead
+    for (let i = 0; i < 10; i++) {
+      const ax = Math.floor(camX / 500) * 500 + i * 160;
+      const x = ax + Math.sin(t * 0.7 + i * 2) * 60;
+      const y = 600 + Math.sin(t * 0.9 + i) * 80 - (i % 3) * 60;
+      ctx.fillStyle = `rgba(200,255,160,${0.4 + 0.4 * Math.sin(t * 3 + i)})`;
+      circle(ctx, x, y, 2.5);
+    }
+    return;
+  }
+  const cols = ["#ffd23f", "#ff8fd1", "#7cc8ff", "#ffffff"];
+  for (let i = 0; i < 6; i++) {
+    const ax = Math.floor(camX / 400) * 400 + i * (W / 5 + 40);
+    const x = ax + Math.sin(t * 0.6 + i * 1.7) * 90;
+    const y = 640 + Math.sin(t * 1.1 + i * 2.3) * 50 - (i % 3) * 30;
+    const flap = Math.abs(Math.sin(t * 12 + i));
+    ctx.fillStyle = cols[i % cols.length];
+    ellipse(ctx, x - 4 * flap, y, 5 * flap + 1, 4);
+    ellipse(ctx, x + 4 * flap, y, 5 * flap + 1, 4);
+    ctx.fillStyle = "#3a2a1a";
+    ellipse(ctx, x, y, 1.2, 3.5);
+  }
+}
+
+export function drawBallPreview(canvas: HTMLCanvasElement, form: Form) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const s = canvas.width / 48;
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  ctx.clearRect(0, 0, 48, 48);
+  drawBall(ctx, 24, form === "balloon" ? 20 : 24, form, 0, 1, 1, 0, false);
+}
