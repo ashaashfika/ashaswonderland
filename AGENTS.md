@@ -8,3 +8,11 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Project rules
+- The game lives in `src/game/` as plain TypeScript (engine, renderer, levels, audio, rules) with no React imports; React in `src/components/game/` only handles menus, HUD and touch controls. Why: keeps the 60fps canvas loop free of React re-renders.
+- Pure game rules (lives, egg requirement, unlocking, transformations) live in `src/game/rules.ts` and are covered by `src/test/game-rules.test.ts`. Why: rules stay testable without a canvas.
+- Levels are data built with the `LevelBuilder` in `src/game/levels.ts`; add new levels there and append to `LEVELS`. Why: one place to extend content.
+- All audio is synthesized with the Web Audio API in `src/game/audio.ts`, unlocked on the first user gesture. Why: no paid or licensed audio files, and mobile autoplay rules.
+- Characters and creatures must never be drawn with faces; canvas art colours live in `src/game/render.ts`, UI colours in `src/styles.css` tokens.
+- Progress and settings are stored in localStorage (`src/game/storage.ts`); there is no backend.
