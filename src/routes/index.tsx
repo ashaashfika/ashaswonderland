@@ -28,8 +28,16 @@ export const Route = createFileRoute("/")({
 
 const PERKS = [
   { icon: Heart, title: "Free for everyone", text: "No sign-up, no payments — just play." },
-  { icon: Smartphone, title: "Phone or computer", text: "Touch buttons on phones, keyboard on computers." },
-  { icon: Sparkles, title: "Made with care", text: "Bright worlds and friendly challenges for all ages." },
+  {
+    icon: Smartphone,
+    title: "Phone or computer",
+    text: "Touch buttons on phones, keyboard on computers.",
+  },
+  {
+    icon: Sparkles,
+    title: "Made with care",
+    text: "Bright worlds and friendly challenges for all ages.",
+  },
 ];
 
 function HomePage() {
@@ -55,7 +63,8 @@ function HomePage() {
             <span className="text-foreground">Wonderland</span>
           </h1>
           <p className="max-w-lg text-lg font-semibold text-foreground sm:text-xl">
-            A magical playground of cheerful games. Pick a world, press play and have fun — right in your browser.
+            A magical playground of cheerful games. Pick a world, press play and have fun — right in
+            your browser.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <Link to="/games" className="candy-btn candy-pink h-14 px-8 text-xl">
