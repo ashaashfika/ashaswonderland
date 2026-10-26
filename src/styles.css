@@ -41,6 +41,9 @@
   --color-sky: var(--sky);
   --color-sky-foreground: var(--sky-foreground);
   --color-sky-shade: var(--sky-shade);
+  --color-candy: var(--candy);
+  --color-candy-foreground: var(--candy-foreground);
+  --color-candy-shade: var(--candy-shade);
   --color-hud: var(--hud);
   --color-hud-foreground: var(--hud-foreground);
   --color-egg: var(--egg);
@@ -94,6 +97,11 @@
   --sky: oklch(0.72 0.13 230);
   --sky-foreground: oklch(0.99 0.01 230);
   --sky-shade: oklch(0.52 0.12 240);
+  --candy: oklch(0.72 0.17 355);
+  --candy-foreground: oklch(0.99 0.01 355);
+  --candy-shade: oklch(0.52 0.16 355);
+  --gradient-wonder: linear-gradient(90deg, var(--accent), var(--candy) 30%, var(--secondary-shade) 55%, var(--primary) 75%, var(--sky));
+  --gradient-site: linear-gradient(180deg, oklch(0.93 0.06 230) 0%, oklch(0.97 0.03 330) 45%, oklch(0.97 0.04 110) 100%);
   --hud: oklch(0.25 0.05 160 / 0.55);
   --hud-foreground: oklch(0.99 0.01 100);
   --egg: oklch(0.97 0.03 90);
@@ -212,10 +220,63 @@
     --btn-fg: var(--secondary-foreground);
     --btn-shade: var(--secondary-shade);
   }
+  .candy-pink {
+    --btn-bg: var(--candy);
+    --btn-fg: var(--candy-foreground);
+    --btn-shade: var(--candy-shade);
+  }
   .candy-sky {
     --btn-bg: var(--sky);
     --btn-fg: var(--sky-foreground);
     --btn-shade: var(--sky-shade);
+  }
+
+  /* Asha's Wonderland website */
+  .site-bg {
+    background: var(--gradient-site);
+  }
+  .wonder-text {
+    background: var(--gradient-wonder);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .site-card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 3px solid var(--card);
+    border-radius: 1.75rem;
+    box-shadow:
+      0 6px 0 color-mix(in oklch, var(--candy-shade) 35%, transparent),
+      0 18px 36px oklch(0.3 0.08 330 / 0.18);
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .site-card:hover {
+    transform: translateY(-4px) rotate(-0.4deg);
+    box-shadow:
+      0 10px 0 color-mix(in oklch, var(--candy-shade) 35%, transparent),
+      0 24px 44px oklch(0.3 0.08 330 / 0.24);
+  }
+  .nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--foreground);
+    transition: background 0.15s ease;
+  }
+  .nav-pill:hover {
+    background: color-mix(in oklch, var(--card) 70%, transparent);
+  }
+  .nav-pill[data-status="active"] {
+    background: var(--candy);
+    color: var(--candy-foreground);
+    box-shadow: 0 4px 0 var(--candy-shade);
   }
 
   .game-panel {
