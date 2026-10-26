@@ -18,7 +18,14 @@ class LevelBuilder {
   l: LevelDef;
   private defaultKind: SolidKind;
 
-  constructor(id: number, name: string, subtitle: string, theme: Theme, width: number, height = LH) {
+  constructor(
+    id: number,
+    name: string,
+    subtitle: string,
+    theme: Theme,
+    width: number,
+    height = LH,
+  ) {
     this.defaultKind = theme === "cave" ? "rock" : "grass";
     this.l = {
       id,
