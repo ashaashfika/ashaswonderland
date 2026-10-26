@@ -12,10 +12,10 @@ interface Props {
 export function MainMenu({ onPlay, onLevels, onSettings, onHowTo, hasProgress }: Props) {
   return (
     <ScreenShell>
-      <div className="flex w-full max-w-4xl flex-col items-center gap-4 landscape:max-md:flex-row landscape:max-md:items-center landscape:max-md:justify-center landscape:max-md:gap-10">
+      <div className="flex w-full max-w-4xl flex-col items-center gap-4 short:flex-row short:justify-center short:gap-10">
         <div className="flex flex-col items-center">
-          <BallMascot size={72} />
-          <h1 className="title-text mt-1 text-center text-5xl leading-none sm:text-7xl">
+          <BallMascot size={64} />
+          <h1 className="title-text mt-1 text-center text-5xl leading-none sm:text-7xl short:text-5xl">
             Bouncy Ball
           </h1>
           <p className="mt-2 rounded-full bg-primary px-4 py-1 font-display text-lg font-semibold text-primary-foreground shadow-md sm:text-xl">
