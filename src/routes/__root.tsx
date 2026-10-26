@@ -79,26 +79,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       {
         name: "viewport",
-        content:
-          "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      { title: "Bouncy Ball – Greenfield Adventure" },
+      { title: "Asha's Wonderland" },
       {
         name: "description",
-        content: "A cheerful free platform game you can play in any phone or computer browser.",
+        content:
+          "Free, cheerful games for everyone — play right in your phone or computer browser.",
       },
-      { property: "og:title", content: "Bouncy Ball – Greenfield Adventure" },
+      { property: "og:title", content: "Asha's Wonderland" },
       {
         property: "og:description",
-        content: "A cheerful free platform game you can play in any phone or computer browser.",
+        content:
+          "Free, cheerful games for everyone — play right in your phone or computer browser.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#5fb34c" },
+      { name: "theme-color", content: "#f06aa8" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "Bouncy Ball" },
+      { name: "apple-mobile-web-app-title", content: "Wonderland" },
     ],
     links: [
       {

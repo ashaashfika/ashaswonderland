@@ -22,7 +22,7 @@ import { SettingsPanel } from "./SettingsPanel";
 
 type Screen = "menu" | "levels" | "settings" | "howto" | "play";
 
-export function GameApp() {
+export function GameApp({ onExit }: { onExit?: (() => void) | undefined } = {}) {
   const [screen, setScreen] = useState<Screen>("menu");
   const [levelIndex, setLevelIndex] = useState(0);
   const [progress, setProgress] = useState<Progress>(DEFAULT_PROGRESS);
@@ -33,6 +33,16 @@ export function GameApp() {
     const s = loadSettings();
     setSettings(s);
     audio.setSettings(s);
+  }, []);
+
+  // While the game is on screen, stop the page from scrolling/zooming under the controls.
+  useEffect(() => {
+    document.documentElement.classList.add("game-lock");
+    return () => {
+      document.documentElement.classList.remove("game-lock");
+      audio.stopMusic();
+      audio.setRoll(0);
+    };
   }, []);
 
   // Menu music runs whenever we're not in a level (after the first tap unlocks audio).
@@ -77,6 +87,7 @@ export function GameApp() {
           onSettings={() => go("settings")}
           onHowTo={() => go("howto")}
           hasProgress={progress.unlocked > 1 || Object.keys(progress.best).length > 0}
+          onExit={onExit}
         />
       )}
       {screen === "levels" && (
