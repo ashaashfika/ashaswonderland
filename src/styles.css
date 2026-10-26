@@ -3,6 +3,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Phones held sideways: very little height to work with. */
+@custom-variant short (@media (max-height: 520px));
 
 /*
  * Bouncy Ball design system — sunny countryside, chunky candy buttons.

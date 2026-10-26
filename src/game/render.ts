@@ -346,7 +346,11 @@ function drawBackground(
       ctx.lineTo(x + 16, base);
       ctx.fill();
     } else {
-      circle(ctx, x, base - 22, 18 + hash(wx + 1) * 8);
+      const r = 16 + hash(wx + 1) * 8;
+      ctx.fillRect(x - 3, base - 22, 6, 24);
+      circle(ctx, x, base - 22 - r * 0.6, r);
+      circle(ctx, x - r * 0.6, base - 18 - r * 0.3, r * 0.65);
+      circle(ctx, x + r * 0.6, base - 18 - r * 0.3, r * 0.65);
     }
   }
   hillLayer(ctx, camX * 0.45, H * 0.74 + yOff, W, H, pal.near, 40, 0.011, 9);
