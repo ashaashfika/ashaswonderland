@@ -22,7 +22,7 @@ import { SettingsPanel } from "./SettingsPanel";
 
 type Screen = "menu" | "levels" | "settings" | "howto" | "play";
 
-export function GameApp({ onExit }: { onExit?: () => void } = {}) {
+export function GameApp({ onExit }: { onExit?: (() => void) | undefined } = {}) {
   const [screen, setScreen] = useState<Screen>("menu");
   const [levelIndex, setLevelIndex] = useState(0);
   const [progress, setProgress] = useState<Progress>(DEFAULT_PROGRESS);

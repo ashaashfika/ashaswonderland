@@ -8,7 +8,7 @@ interface Props {
   onHowTo: () => void;
   hasProgress: boolean;
   /** Set when the game runs inside the Asha's Wonderland website. */
-  onExit?: () => void;
+  onExit?: (() => void) | undefined;
 }
 
 export function MainMenu({ onPlay, onLevels, onSettings, onHowTo, hasProgress, onExit }: Props) {
