@@ -124,18 +124,21 @@
     border-color: var(--color-border);
   }
 
-  html,
-  body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Only while a game is on screen: no page scrolling, bouncing or text selection. */
+  html.game-lock,
+  html.game-lock body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.game-lock body {
     -webkit-touch-callout: none;
     user-select: none;
     -webkit-user-select: none;
