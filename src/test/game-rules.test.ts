@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cleanNickname, isPlausibleResult, maxLevelScore } from "@/game/leaderboard-rules";
 import { LEVELS } from "@/game/levels";
 import {
   STARTING_LIVES,
@@ -59,5 +60,24 @@ describe("transformation stations", () => {
     expect(transformAt("normal", "stone")).toBe("stone");
     expect(transformAt("stone", "stone")).toBe("normal");
     expect(transformAt("balloon", "normal")).toBe("normal");
+  });
+});
+
+describe("leaderboard", () => {
+  it("accepts nicknames of 2 to 16 letters or numbers", () => {
+    expect(cleanNickname("  Asha  ")).toBe("Asha");
+    expect(cleanNickname("A")).toBeNull();
+    expect(cleanNickname("x".repeat(17))).toBeNull();
+    expect(cleanNickname("<script>")).toBeNull();
+  });
+
+  it("only accepts scores that really finish the level", () => {
+    const l1 = LEVELS[0]!;
+    const ok = { levelId: 1, score: 1200, eggs: l1.requiredEggs, stars: 0 };
+    expect(isPlausibleResult(ok)).toBe(true);
+    expect(isPlausibleResult({ ...ok, eggs: l1.requiredEggs - 1 })).toBe(false);
+    expect(isPlausibleResult({ ...ok, score: maxLevelScore(1) + 1 })).toBe(false);
+    expect(isPlausibleResult({ ...ok, stars: l1.stars.length + 1 })).toBe(false);
+    expect(isPlausibleResult({ ...ok, levelId: 99 })).toBe(false);
   });
 });

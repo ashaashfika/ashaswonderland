@@ -2,7 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Crown, Pencil, Trophy, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { cleanNickname, NICKNAME_MAX } from "@/game/leaderboard-rules";
-import { identityFor, loadIdentity, saveIdentity, type LeaderboardIdentity } from "@/game/leaderboard-identity";
+import {
+  identityFor,
+  loadIdentity,
+  saveIdentity,
+  type LeaderboardIdentity,
+} from "@/game/leaderboard-identity";
 import { LEVELS } from "@/game/levels";
 import type { Progress } from "@/game/storage";
 import type { LevelResult } from "@/game/types";
@@ -12,8 +17,13 @@ import { ScreenShell } from "./ScreenShell";
 export const leaderboardKey = (levelId: number) => ["leaderboard", "bouncy-ball", levelId] as const;
 
 /** Send results to the global leaderboard and remember who we are. */
-async function sync(id: LeaderboardIdentity, results: { levelId: number; score: number; eggs: number; stars: number }[]) {
-  const out: SubmitOutcome = await submitScores({ data: { token: id.token, nickname: id.nickname, results } });
+async function sync(
+  id: LeaderboardIdentity,
+  results: { levelId: number; score: number; eggs: number; stars: number }[],
+) {
+  const out: SubmitOutcome = await submitScores({
+    data: { token: id.token, nickname: id.nickname, results },
+  });
   saveIdentity({ ...id, nickname: out.nickname, playerId: out.playerId });
   return out;
 }
@@ -27,7 +37,15 @@ function bestResults(progress: Progress) {
   }));
 }
 
-function NicknameForm({ initial, onSave, busy }: { initial: string; onSave: (name: string) => void; busy: boolean }) {
+function NicknameForm({
+  initial,
+  onSave,
+  busy,
+}: {
+  initial: string;
+  onSave: (name: string) => void;
+  busy: boolean;
+}) {
   const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const submit = (e: FormEvent) => {
@@ -51,17 +69,29 @@ function NicknameForm({ initial, onSave, busy }: { initial: string; onSave: (nam
           aria-label="Nickname"
           className="h-12 min-w-0 flex-1 select-text rounded-full border-2 border-input bg-card px-4 font-display text-lg text-card-foreground outline-none focus:border-primary"
         />
-        <button type="submit" disabled={busy} className="candy-btn candy-primary h-12 shrink-0 px-5">
+        <button
+          type="submit"
+          disabled={busy}
+          className="candy-btn candy-primary h-12 shrink-0 px-5"
+        >
           {busy ? "Saving…" : "Save"}
         </button>
       </div>
       {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">Don't use your real full name. Other players will see this nickname.</p>
+      <p className="text-xs text-muted-foreground">
+        Don't use your real full name. Other players will see this nickname.
+      </p>
     </form>
   );
 }
 
-export function LeaderboardScreen({ progress, onBack }: { progress: Progress; onBack: () => void }) {
+export function LeaderboardScreen({
+  progress,
+  onBack,
+}: {
+  progress: Progress;
+  onBack: () => void;
+}) {
   const [level, setLevel] = useState(1);
   const [identity, setIdentity] = useState<LeaderboardIdentity | null>(null);
   const [editing, setEditing] = useState(false);
@@ -85,7 +115,11 @@ export function LeaderboardScreen({ progress, onBack }: { progress: Progress; on
       const out = await sync(id, bestResults(progress));
       setIdentity({ ...id, nickname: out.nickname, playerId: out.playerId });
       setEditing(false);
-      setMsg(out.ranks.length ? "Your best scores are on the board!" : "Saved! Finish a level to get on the board.");
+      setMsg(
+        out.ranks.length
+          ? "Your best scores are on the board!"
+          : "Saved! Finish a level to get on the board.",
+      );
       await qc.invalidateQueries({ queryKey: ["leaderboard"] });
     } catch {
       setMsg("Couldn't reach the leaderboard. Check your connection and try again.");
@@ -101,7 +135,11 @@ export function LeaderboardScreen({ progress, onBack }: { progress: Progress; on
     <ScreenShell>
       <div className="game-panel w-full max-w-xl animate-pop-in p-5 sm:p-7">
         <div className="mb-4 flex items-center gap-3">
-          <button className="candy-btn candy-sun h-11 w-11 shrink-0" onClick={onBack} aria-label="Back">
+          <button
+            className="candy-btn candy-sun h-11 w-11 shrink-0"
+            onClick={onBack}
+            aria-label="Back"
+          >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h2 className="flex items-center gap-2 text-3xl font-bold">
@@ -115,13 +153,18 @@ export function LeaderboardScreen({ progress, onBack }: { progress: Progress; on
               <p className="flex items-center gap-2 font-display font-semibold">
                 <UserRound className="h-5 w-5 text-primary" /> Playing as {identity.nickname}
               </p>
-              <button className="candy-btn candy-sky h-9 px-3 text-sm" onClick={() => setEditing(true)}>
+              <button
+                className="candy-btn candy-sky h-9 px-3 text-sm"
+                onClick={() => setEditing(true)}
+              >
                 <Pencil className="h-4 w-4" /> Change
               </button>
             </div>
           ) : (
             <>
-              <p className="mb-2 font-display font-semibold">Pick a nickname to join the global leaderboard</p>
+              <p className="mb-2 font-display font-semibold">
+                Pick a nickname to join the global leaderboard
+              </p>
               <NicknameForm initial={identity?.nickname ?? ""} onSave={saveName} busy={busy} />
             </>
           )}
@@ -146,12 +189,18 @@ export function LeaderboardScreen({ progress, onBack }: { progress: Progress; on
         </p>
 
         <ol className="flex max-h-[45vh] flex-col gap-1.5 overflow-y-auto pr-1">
-          {board.isLoading && <li className="py-6 text-center text-muted-foreground">Loading scores…</li>}
+          {board.isLoading && (
+            <li className="py-6 text-center text-muted-foreground">Loading scores…</li>
+          )}
           {board.isError && (
-            <li className="py-6 text-center text-muted-foreground">Couldn't load scores right now.</li>
+            <li className="py-6 text-center text-muted-foreground">
+              Couldn't load scores right now.
+            </li>
           )}
           {!board.isLoading && !board.isError && rows.length === 0 && (
-            <li className="py-6 text-center text-muted-foreground">No scores yet — be the first!</li>
+            <li className="py-6 text-center text-muted-foreground">
+              No scores yet — be the first!
+            </li>
           )}
           {rows.map((r, i) => (
             <li
@@ -159,7 +208,11 @@ export function LeaderboardScreen({ progress, onBack }: { progress: Progress; on
               className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${r.playerId === mine ? "bg-secondary text-secondary-foreground" : "bg-card"}`}
             >
               <span className="w-8 shrink-0 text-center font-display text-lg font-bold">
-                {i === 0 ? <Crown className="mx-auto h-5 w-5 fill-star text-secondary-shade" /> : i + 1}
+                {i === 0 ? (
+                  <Crown className="mx-auto h-5 w-5 fill-star text-secondary-shade" />
+                ) : (
+                  i + 1
+                )}
               </span>
               <span className="min-w-0 flex-1 truncate font-display font-semibold">
                 {r.nickname}
@@ -188,7 +241,9 @@ export function LeaderboardSubmit({ result }: { result: LevelResult }) {
   const send = async (id: LeaderboardIdentity) => {
     setState("saving");
     try {
-      const out = await sync(id, [{ levelId: result.levelId, score: result.score, eggs: result.eggs, stars: result.stars }]);
+      const out = await sync(id, [
+        { levelId: result.levelId, score: result.score, eggs: result.eggs, stars: result.stars },
+      ]);
       setIdentity({ ...id, nickname: out.nickname, playerId: out.playerId });
       setRank(out.ranks[0]?.rank ?? null);
       setState("done");
@@ -217,7 +272,11 @@ export function LeaderboardSubmit({ result }: { result: LevelResult }) {
           <p className="mb-2 flex items-center justify-center gap-2 font-display font-semibold">
             <Trophy className="h-5 w-5 text-secondary-shade" /> Join the global leaderboard
           </p>
-          <NicknameForm initial="" onSave={(name) => void send(identityFor(name))} busy={state === "saving"} />
+          <NicknameForm
+            initial=""
+            onSave={(name) => void send(identityFor(name))}
+            busy={state === "saving"}
+          />
         </>
       ) : state === "saving" ? (
         <p className="font-display font-semibold">Saving your score…</p>
@@ -227,7 +286,10 @@ export function LeaderboardSubmit({ result }: { result: LevelResult }) {
           {identity?.nickname}, you're #{rank} on Level {result.levelId}!
         </p>
       ) : state === "error" ? (
-        <button className="candy-btn candy-sky h-10 px-4 text-sm" onClick={() => identity && void send(identity)}>
+        <button
+          className="candy-btn candy-sky h-10 px-4 text-sm"
+          onClick={() => identity && void send(identity)}
+        >
           Couldn't save — tap to retry
         </button>
       ) : null}

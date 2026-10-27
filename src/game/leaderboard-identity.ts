@@ -36,5 +36,9 @@ export function saveIdentity(id: LeaderboardIdentity) {
 
 export function identityFor(nickname: string): LeaderboardIdentity {
   const existing = loadIdentity();
-  return { token: existing?.token ?? randomToken(), nickname, playerId: existing?.playerId ?? null };
+  return {
+    token: existing?.token ?? randomToken(),
+    nickname,
+    playerId: existing?.playerId ?? null,
+  };
 }

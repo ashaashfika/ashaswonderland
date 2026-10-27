@@ -21,7 +21,8 @@ function publicClient() {
     global: {
       fetch: (input, init) => {
         const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+          h.delete("Authorization");
         h.set("apikey", key);
         return fetch(input, { ...init, headers: h });
       },
@@ -36,7 +37,9 @@ async function sha256(text: string) {
 
 /** Public: top scores for one level. */
 export const getLeaderboard = createServerFn({ method: "GET" })
-  .inputValidator((input: { levelId: number }) => z.object({ levelId: z.number().int().min(1).max(100) }).parse(input))
+  .inputValidator((input: { levelId: number }) =>
+    z.object({ levelId: z.number().int().min(1).max(100) }).parse(input),
+  )
   .handler(async ({ data }): Promise<LeaderboardRow[]> => {
     const { data: rows, error } = await publicClient()
       .from("leaderboard_scores")
@@ -107,7 +110,10 @@ export const submitScores = createServerFn({ method: "POST" })
       player = created;
     } else if (player.nickname !== nickname) {
       const now = new Date().toISOString();
-      await supabaseAdmin.from("leaderboard_players").update({ nickname, updated_at: now }).eq("id", player.id);
+      await supabaseAdmin
+        .from("leaderboard_players")
+        .update({ nickname, updated_at: now })
+        .eq("id", player.id);
       await supabaseAdmin
         .from("leaderboard_scores")
         .update({ nickname, updated_at: now })
@@ -138,7 +144,13 @@ export const submitScores = createServerFn({ method: "POST" })
       } else if (r.score > existing.score) {
         await supabaseAdmin
           .from("leaderboard_scores")
-          .update({ score: r.score, eggs: r.eggs, stars: r.stars, nickname, updated_at: new Date().toISOString() })
+          .update({
+            score: r.score,
+            eggs: r.eggs,
+            stars: r.stars,
+            nickname,
+            updated_at: new Date().toISOString(),
+          })
           .eq("id", existing.id);
         best = r.score;
       }

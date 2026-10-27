@@ -28,6 +28,7 @@ import { LEVELS } from "@/game/levels";
 import { drawBallPreview } from "@/game/render";
 import type { Settings } from "@/game/storage";
 import type { Form, HudState, LevelResult } from "@/game/types";
+import { LeaderboardSubmit } from "./Leaderboard";
 import { SoundControls } from "./SoundControls";
 
 interface Props {
@@ -378,6 +379,7 @@ export function GamePlay({
               value={String(result.score)}
             />
           </div>
+          <LeaderboardSubmit result={result} />
           {result.final && (
             <p className="mb-4 text-center text-sm text-muted-foreground">
               All five lands are bouncing with joy. Replay levels to find every hidden egg and star!
