@@ -14,7 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      leaderboard_players: {
+        Row: {
+          created_at: string
+          id: string
+          nickname: string
+          token_hash: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nickname: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nickname?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      leaderboard_scores: {
+        Row: {
+          created_at: string
+          eggs: number
+          game_id: string
+          id: string
+          level_id: number
+          nickname: string
+          player_id: string
+          score: number
+          stars: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          eggs?: number
+          game_id?: string
+          id?: string
+          level_id: number
+          nickname: string
+          player_id: string
+          score: number
+          stars?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          eggs?: number
+          game_id?: string
+          id?: string
+          level_id?: number
+          nickname?: string
+          player_id?: string
+          score?: number
+          stars?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leaderboard_scores_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard_players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
