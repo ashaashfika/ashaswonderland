@@ -16,11 +16,12 @@ import {
 import type { LevelResult } from "@/game/types";
 import { GamePlay } from "./GamePlay";
 import { HowToPlay } from "./HowToPlay";
+import { LeaderboardScreen } from "./Leaderboard";
 import { LevelSelect } from "./LevelSelect";
 import { MainMenu } from "./MainMenu";
 import { SettingsPanel } from "./SettingsPanel";
 
-type Screen = "menu" | "levels" | "settings" | "howto" | "play";
+type Screen = "menu" | "levels" | "settings" | "howto" | "leaderboard" | "play";
 
 export function GameApp({ onExit }: { onExit?: (() => void) | undefined } = {}) {
   const [screen, setScreen] = useState<Screen>("menu");
@@ -86,6 +87,7 @@ export function GameApp({ onExit }: { onExit?: (() => void) | undefined } = {}) 
           onLevels={() => go("levels")}
           onSettings={() => go("settings")}
           onHowTo={() => go("howto")}
+          onLeaderboard={() => go("leaderboard")}
           hasProgress={progress.unlocked > 1 || Object.keys(progress.best).length > 0}
           onExit={onExit}
         />
@@ -100,6 +102,9 @@ export function GameApp({ onExit }: { onExit?: (() => void) | undefined } = {}) 
           onChange={updateSettings}
           onBack={() => go("menu")}
         />
+      )}
+      {screen === "leaderboard" && (
+        <LeaderboardScreen progress={progress} onBack={() => go("menu")} />
       )}
       {screen === "howto" && <HowToPlay onBack={() => go("menu")} onPlay={() => startLevel(0)} />}
       {screen === "play" && (

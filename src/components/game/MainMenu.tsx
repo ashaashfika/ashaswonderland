@@ -1,4 +1,4 @@
-import { BookOpen, Home, LayoutGrid, Play, Settings } from "lucide-react";
+import { BookOpen, Home, LayoutGrid, Play, Settings, Trophy } from "lucide-react";
 import { BallMascot, ScreenShell } from "./ScreenShell";
 
 interface Props {
@@ -6,12 +6,21 @@ interface Props {
   onLevels: () => void;
   onSettings: () => void;
   onHowTo: () => void;
+  onLeaderboard: () => void;
   hasProgress: boolean;
   /** Set when the game runs inside the Asha's Wonderland website. */
   onExit?: (() => void) | undefined;
 }
 
-export function MainMenu({ onPlay, onLevels, onSettings, onHowTo, hasProgress, onExit }: Props) {
+export function MainMenu({
+  onPlay,
+  onLevels,
+  onSettings,
+  onHowTo,
+  onLeaderboard,
+  hasProgress,
+  onExit,
+}: Props) {
   return (
     <ScreenShell>
       {onExit && (
@@ -54,6 +63,9 @@ export function MainMenu({ onPlay, onLevels, onSettings, onHowTo, hasProgress, o
               <Settings className="h-5 w-5" /> Settings
             </button>
           </div>
+          <button className="candy-btn candy-pink h-12 text-base" onClick={onLeaderboard}>
+            <Trophy className="h-5 w-5" /> Leaderboard
+          </button>
         </nav>
       </div>
     </ScreenShell>
