@@ -15,4 +15,6 @@
 - Levels are data built with the `LevelBuilder` in `src/game/levels.ts`; add new levels there and append to `LEVELS`. Why: one place to extend content.
 - All audio is synthesized with the Web Audio API in `src/game/audio.ts`, unlocked on the first user gesture. Why: no paid or licensed audio files, and mobile autoplay rules.
 - Characters and creatures must never be drawn with faces; canvas art colours live in `src/game/render.ts`, UI colours in `src/styles.css` tokens.
-- Progress and settings are stored in localStorage (`src/game/storage.ts`); there is no backend.
+- Bouncy Ball progress and settings are stored in localStorage (`src/game/storage.ts`).
+- The website lists games only from `GAMES` in `src/games/registry.ts`; each game plays at `/games/$gameId` either as a lazily imported source component (`kind: "component"`, code under `src/games/<id>/`) or an https iframe (`kind: "embed"`). Why: one place to add games without touching pages. Never list a game that isn't actually connected. Guide: `src/games/README.md`.
+- Games must not change page-wide styles directly; a mounted game adds the `game-lock` class on `<html>` to block scrolling/zoom and removes it on unmount. Why: the website pages must keep scrolling.
