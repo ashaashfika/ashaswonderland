@@ -25,6 +25,12 @@ describe("game list", () => {
     }
   });
 
+  it("includes River Crossing Quest as a playable game", () => {
+    const g = getGame("river-crossing");
+    expect(g?.title).toBe("River Crossing Quest");
+    expect(g?.kind).toBe("component");
+  });
+
   it("unknown games are not found", () => {
     expect(getGame("not-a-real-game")).toBeUndefined();
   });
@@ -41,5 +47,6 @@ describe("website pages", () => {
   it("has a Games page and a play page per game", () => {
     expect(router.matchRoutes("/games").at(-1)?.routeId).toBe("/games/");
     expect(router.matchRoutes("/games/bouncy-ball").at(-1)?.routeId).toBe("/games/$gameId");
+    expect(router.matchRoutes("/games/river-crossing").at(-1)?.routeId).toBe("/games/$gameId");
   });
 });

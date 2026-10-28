@@ -1,0 +1,123 @@
+/*
+ * River Crossing Quest styles, copied from the original project.
+ * Its colours are scoped to `.rcq` (the game's wrapper) so the website and
+ * Bouncy Ball keep their own colours. Imported once from src/styles.css.
+ */
+
+@theme inline {
+  --color-success: var(--success);
+  --color-wood: var(--wood);
+  --color-wood-dark: var(--wood-dark);
+  --color-grass: var(--grass);
+  --color-grass-dark: var(--grass-dark);
+  --color-water: var(--water);
+  --color-water-deep: var(--water-deep);
+  --color-sun: var(--sun);
+}
+
+.rcq {
+  --radius: 1rem;
+  --background: oklch(0.96 0.03 95);
+  --foreground: oklch(0.28 0.05 150);
+  --card: oklch(0.99 0.015 95);
+  --card-foreground: oklch(0.28 0.05 150);
+  --popover: oklch(0.99 0.015 95);
+  --popover-foreground: oklch(0.28 0.05 150);
+  --primary: oklch(0.62 0.17 45);
+  --primary-foreground: oklch(0.99 0.01 95);
+  --secondary: oklch(0.88 0.08 150);
+  --secondary-foreground: oklch(0.3 0.07 150);
+  --muted: oklch(0.92 0.03 100);
+  --muted-foreground: oklch(0.48 0.04 150);
+  --accent: oklch(0.86 0.14 90);
+  --accent-foreground: oklch(0.3 0.06 60);
+  --destructive: oklch(0.6 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.65 0.16 150);
+  --border: oklch(0.85 0.04 100);
+  --input: oklch(0.85 0.04 100);
+  --ring: oklch(0.62 0.17 45);
+
+  --sky: oklch(0.88 0.07 220);
+  --sky-2: oklch(0.95 0.05 140);
+  --grass: oklch(0.74 0.16 135);
+  --grass-dark: oklch(0.58 0.15 140);
+  --water: oklch(0.7 0.11 220);
+  --water-deep: oklch(0.55 0.12 235);
+  --wood: oklch(0.6 0.11 60);
+  --wood-dark: oklch(0.42 0.08 50);
+  --sun: oklch(0.9 0.15 90);
+  --gradient-wood: repeating-linear-gradient(90deg, oklch(0.6 0.11 60) 0 14px, oklch(0.55 0.1 55) 14px 16px, oklch(0.63 0.11 62) 16px 34px);
+  --shadow-pop: 0 4px 0 oklch(0.4 0.08 50), 0 8px 18px -6px oklch(0.3 0.05 50 / 0.5);
+  --shadow-soft: 0 10px 30px -12px oklch(0.3 0.06 150 / 0.45);
+}
+
+.rcq .theme-forest { --grass: oklch(0.6 0.14 145); --grass-dark: oklch(0.45 0.12 150); --sky: oklch(0.85 0.06 180); --water: oklch(0.62 0.1 200); }
+.rcq .theme-meadow { --grass: oklch(0.8 0.16 125); --sky: oklch(0.9 0.06 210); }
+.rcq .theme-town { --grass: oklch(0.72 0.12 145); --sky: oklch(0.86 0.05 240); --water: oklch(0.66 0.1 230); }
+.rcq .theme-hills { --grass: oklch(0.7 0.12 120); --grass-dark: oklch(0.55 0.1 125); --sky: oklch(0.88 0.04 230); }
+.rcq .theme-orchard { --grass: oklch(0.76 0.15 115); --sky: oklch(0.9 0.08 85); }
+.rcq .theme-jungle { --grass: oklch(0.55 0.15 150); --grass-dark: oklch(0.4 0.12 155); --sky: oklch(0.82 0.08 170); --water: oklch(0.6 0.1 180); --water-deep: oklch(0.45 0.1 190); }
+.rcq .theme-night { --grass: oklch(0.38 0.07 160); --grass-dark: oklch(0.28 0.06 170); --sky: oklch(0.22 0.06 270); --water: oklch(0.32 0.08 250); --water-deep: oklch(0.22 0.07 260); --sun: oklch(0.95 0.04 95); }
+.rcq .theme-sunset { --grass: oklch(0.65 0.13 110); --grass-dark: oklch(0.5 0.12 100); --sky: oklch(0.78 0.13 50); --water: oklch(0.62 0.12 30); --water-deep: oklch(0.48 0.12 290); --sun: oklch(0.8 0.17 50); }
+.rcq .theme-wonder { --grass: oklch(0.78 0.13 165); --grass-dark: oklch(0.62 0.13 175); --sky: oklch(0.85 0.09 330); --water: oklch(0.72 0.12 200); --water-deep: oklch(0.6 0.14 260); --sun: oklch(0.92 0.12 95); }
+
+@utility shadow-pop { box-shadow: var(--shadow-pop); }
+@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility bg-wood { background: var(--gradient-wood); }
+@utility bg-sky-scene { background: linear-gradient(180deg, var(--sky), color-mix(in oklab, var(--sky) 60%, var(--sky-2))); }
+@utility bg-river {
+  background:
+    linear-gradient(180deg, oklch(0.2 0.05 240 / 0.35), transparent 18%, transparent 82%, oklch(0.2 0.05 240 / 0.35)),
+    linear-gradient(180deg, color-mix(in oklab, var(--water) 55%, transparent), color-mix(in oklab, var(--water-deep) 55%, transparent)),
+    url("./assets/water.jpg");
+  background-size: 100% 100%, 100% 100%, 260px 260px;
+  animation: flow-tex 14s linear infinite;
+}
+@utility bg-river-shimmer {
+  background: url("./assets/water.jpg");
+  background-size: 340px 340px;
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+  animation: flow-tex2 9s linear infinite;
+}
+@utility bg-bank {
+  background:
+    radial-gradient(120% 90% at 50% 10%, color-mix(in oklab, var(--grass) 45%, transparent), color-mix(in oklab, var(--grass-dark) 70%, transparent)),
+    url("./assets/grass.jpg");
+  background-size: 100% 100%, 220px 220px;
+}
+
+@keyframes flow-tex { from { background-position: 0 0, 0 0, 0 0 } to { background-position: 0 0, 0 0, 260px 40px } }
+@keyframes flow-tex2 { from { background-position: 0 0 } to { background-position: 340px -60px } }
+@keyframes float-leaf { from { transform: translateX(-20%) rotate(0) } to { transform: translateX(520%) rotate(360deg) } }
+@keyframes glint { 0%, 100% { opacity: 0; transform: scaleX(0.3) } 50% { opacity: 0.9; transform: scaleX(1) } }
+@keyframes flow { to { background-position: 220px 0, -260px 0, 0 0; } }
+@keyframes breathe { 0%, 100% { transform: scaleY(1) } 50% { transform: scaleY(1.035) translateY(-0.5px) } }
+@keyframes wag { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-10deg) } }
+@keyframes flutter { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(0.75) } }
+@keyframes ears { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(4deg) } }
+@keyframes twinkle { 0%, 100% { opacity: 1 } 50% { opacity: 0.45 } }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
+@keyframes ripple { from { transform: scale(0.4); opacity: 0.7 } to { transform: scale(2.2); opacity: 0 } }
+@keyframes drift { from { transform: translateX(-30vw) } to { transform: translateX(130vw) } }
+@keyframes glow { 0%, 100% { opacity: 0.75; transform: scale(1) } 50% { opacity: 1; transform: scale(1.12) } }
+@keyframes sparkle { 0%, 100% { opacity: 0; transform: scale(0.4) } 50% { opacity: 1; transform: scale(1) } }
+
+@utility animate-breathe { animation: breathe 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@utility animate-wag { animation: wag 1.6s ease-in-out infinite; transform-box: fill-box; }
+@utility animate-flutter { animation: flutter 0.5s ease-in-out infinite; transform-box: fill-box; }
+@utility animate-ears { animation: ears 2.2s ease-in-out infinite; transform-box: fill-box; }
+@utility animate-twinkle { animation: twinkle 1.4s ease-in-out infinite; }
+@utility animate-twinkle-slow { animation: twinkle 2.6s ease-in-out infinite; }
+@utility animate-sway { animation: sway 4s ease-in-out infinite; transform-origin: 50% 100%; }
+@utility animate-ripple { animation: ripple 1.6s ease-out infinite; }
+@utility animate-drift { animation: drift 60s linear infinite; }
+@utility animate-leaf { animation: float-leaf 16s linear infinite; }
+@utility animate-glint { animation: glint 3s ease-in-out infinite; }
+@utility animate-glow { animation: glow 2.4s ease-in-out infinite; }
+@utility animate-sparkle { animation: sparkle 2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-river, .bg-river-shimmer, .animate-leaf, .animate-breathe, .animate-drift { animation: none; }
+}
