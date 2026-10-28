@@ -4,3 +4,4 @@
 - [x] Integration guide for games from other Lovable projects (source copy or embed)
 - [x] Tests + build check for the website and game
 - [x] Global leaderboard: players compare best scores per level with other players (needs Lovable Cloud; ask about names/sign-in)
+- [x] River Crossing Quest from its own Lovable project: original code, sounds, animations, pictures and 10 levels in its own folder, listed in Games/Featured, card image is a real screenshot
