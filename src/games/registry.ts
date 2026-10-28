@@ -31,7 +31,7 @@ export const GAMES: GameEntry[] = [
       "Ferry a farmer, a fox, a thief, a dragon and more across the river without leaving the wrong pair alone. Ten clever puzzles with hints, undo and a solution when you're stuck.",
     thumbnail: riverCrossingThumb,
     tags: ["Puzzle", "10 levels", "All ages"],
-    controls: "Tap characters to board the boat, then tap Cross",
+    controls: "Tap characters to board the boat, then press Cross River",
     orientation: "portrait",
     load: () => import("./river-crossing"),
   },
