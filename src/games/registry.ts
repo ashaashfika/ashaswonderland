@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import bouncyBallThumb from "@/assets/games/bouncy-ball-thumb.jpg";
+import riverCrossingThumb from "@/assets/games/river-crossing-thumb.jpg";
 import type { ComponentGame, GameEntry, GameHostProps } from "./types";
 
 /**
@@ -20,6 +21,19 @@ export const GAMES: GameEntry[] = [
     controls: "Touch buttons on phones · arrow keys & Space on computers",
     orientation: "landscape",
     load: () => import("./bouncy-ball"),
+  },
+  {
+    kind: "component",
+    id: "river-crossing",
+    title: "River Crossing Quest",
+    tagline: "Get everyone safely across – 10 puzzles, one little boat",
+    description:
+      "Ferry a farmer, a fox, a thief, a dragon and more across the river without leaving the wrong pair alone. Ten clever puzzles with hints, undo and a solution when you're stuck.",
+    thumbnail: riverCrossingThumb,
+    tags: ["Puzzle", "10 levels", "All ages"],
+    controls: "Tap characters to board the boat, then tap Cross",
+    orientation: "portrait",
+    load: () => import("./river-crossing"),
   },
 ];
 

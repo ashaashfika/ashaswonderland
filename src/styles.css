@@ -1,6 +1,8 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* River Crossing Quest: its own colours (scoped to .rcq), textures and animations. */
+@import "./games/river-crossing/river.css";
 
 @custom-variant dark (&:is(.dark *));
 /* Phones held sideways: very little height to work with. */
