@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { ArrowLeft, Lightbulb, RotateCcw, Undo2, Volume2, VolumeX, Music, BookOpen, Sailboat, Check } from "lucide-react";
 import type { Level, GameState, Side, Entity } from "../game/engine";
@@ -43,7 +42,7 @@ function Token({ e, selected, onTap, dim, inBoat }: { e: Entity; selected?: bool
   );
 }
 
-export function GameBoard({ level }: { level: Level }) {
+export function GameBoard({ level, onLevels, onNext }: { level: Level; onLevels: () => void; onNext: () => void }) {
   const [state, setState] = useState<GameState>(() => initState(level));
   const [history, setHistory] = useState<GameState[]>([]);
   const [moving, setMoving] = useState(false);
@@ -215,9 +214,9 @@ export function GameBoard({ level }: { level: Level }) {
     <div className={`theme-${level.theme} flex h-[100dvh] flex-col overflow-hidden bg-background`}>
       {/* Top bar */}
       <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
-        <Link to="/" aria-label="Back to level select" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-card shadow-pop">
+        <button type="button" onClick={onLevels} aria-label="Back to level select" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-card shadow-pop">
           <ArrowLeft className="h-5 w-5" />
-        </Link>
+        </button>
         <div className="min-w-0 text-center">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Level {level.id} / 10</p>
           <h1 className="truncate text-lg font-semibold leading-tight">{level.title}</h1>
@@ -444,7 +443,7 @@ export function GameBoard({ level }: { level: Level }) {
         )}
       </AnimatePresence>
 
-      {won && <Celebration level={level} steps={steps} trips={state.crossings} onReplay={restart} isFinal={level.id === LEVELS.length} />}
+      {won && <Celebration level={level} steps={steps} trips={state.crossings} onReplay={restart} onNext={onNext} onLevels={onLevels} isFinal={level.id === LEVELS.length} />}
     </div>
   );
 }

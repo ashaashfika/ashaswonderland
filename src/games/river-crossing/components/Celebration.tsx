@@ -1,11 +1,10 @@
 import { motion } from "motion/react";
-import { Link } from "@tanstack/react-router";
 import type { Level } from "../game/engine";
 import { Character } from "./Character";
 
 const COLORS = ["bg-primary", "bg-accent", "bg-success", "bg-secondary", "bg-destructive", "bg-sun"];
 
-export function Celebration({ level, steps, trips, onReplay, isFinal }: { level: Level; steps: number; trips: number; onReplay: () => void; isFinal: boolean }) {
+export function Celebration({ level, steps, trips, onReplay, onNext, onLevels, isFinal }: { level: Level; steps: number; trips: number; onReplay: () => void; onNext: () => void; onLevels: () => void; isFinal: boolean }) {
   const pieces = isFinal ? 70 : 40;
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-foreground/55 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -32,13 +31,13 @@ export function Celebration({ level, steps, trips, onReplay, isFinal }: { level:
         <p className="mt-2 text-sm font-bold">{steps} moves · {trips} trips</p>
         <div className="mt-5 grid gap-2">
           {!isFinal && (
-            <Link to="/play/$levelId" params={{ levelId: String(level.id + 1) }} className="grid h-12 place-items-center rounded-2xl bg-primary font-display text-lg font-semibold text-primary-foreground shadow-pop">
+            <button type="button" onClick={onNext} className="grid h-12 place-items-center rounded-2xl bg-primary font-display text-lg font-semibold text-primary-foreground shadow-pop">
               Next level →
-            </Link>
+            </button>
           )}
           <div className="grid grid-cols-2 gap-2">
             <button onClick={onReplay} className="h-11 rounded-2xl bg-muted font-bold">Replay</button>
-            <Link to="/" className="grid h-11 place-items-center rounded-2xl bg-secondary font-bold text-secondary-foreground">All levels</Link>
+            <button type="button" onClick={onLevels} className="grid h-11 place-items-center rounded-2xl bg-secondary font-bold text-secondary-foreground">All levels</button>
           </div>
         </div>
       </motion.div>
