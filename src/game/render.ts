@@ -88,11 +88,16 @@ export function render(e: Engine) {
 
   for (const wf of l.waterfalls) if (vis(wf.x, wf.w)) drawWaterfall(ctx, wf.x, wf.y, wf.w, wf.h, t);
   for (const d of l.decos) if (vis(d.x - 80, 160)) drawDeco(ctx, d, t, l.theme);
-  for (const b of e.statics) if (vis(b.x, b.w)) drawSolid(ctx, b, l.theme);
+  // Gates first, so the floor hides them as they sink.
+  e.gates.forEach((g, i) => g.open < 1 && vis(g.box.x, g.box.w) && drawGate(ctx, g.box, i));
+  for (const b of e.statics) if (vis(b.x, b.w)) drawSolid(ctx, b, l.theme, t);
   for (const sg of l.signs) if (vis(sg.x - 60, 120)) drawSign(ctx, sg.x, sg.y, sg.text);
   l.thorns.forEach((th) => vis(th.x, th.w) && drawThorns(ctx, th.x, th.y, th.w, th.dir ?? "up"));
   l.springs.forEach(
     (sp, i) => vis(sp.x - 30, 60) && drawSpring(ctx, sp.x, sp.y, sp.power, e.springAnim[i] ?? 0),
+  );
+  l.buttons.forEach(
+    (b, i) => vis(b.x - 30, 60) && drawButton(ctx, b.x, b.y, !!e.buttonsOn[i], b.gate),
   );
   l.checkpoints.forEach(
     (c, i) =>
@@ -109,6 +114,11 @@ export function render(e: Engine) {
   l.stars.forEach(
     (st, i) => !e.starsTaken[i] && vis(st.x - 20, 40) && drawStar(ctx, st.x, st.y, t, i),
   );
+  // Cracked blocks are drawn over eggs, so eggs hidden inside only show once smashed.
+  for (const br of e.breakables) {
+    if (!br.broken && vis(br.box.x, br.box.w)) drawCracked(ctx, br.box, l.theme, !!br.def.strong);
+  }
+  for (const r of e.rocks) if (vis(r.x - 40, 80)) drawRock(ctx, r, l.theme);
 
   for (const sw of e.swings) drawSwing(ctx, sw.def.px, sw.def.py, sw.box);
   for (const p of e.platforms) if (vis(p.box.x, p.box.w)) drawPlank(ctx, p.box, true);
@@ -157,6 +167,17 @@ export function render(e: Engine) {
 
   for (const w of l.water) if (vis(w.x, w.w)) drawWater(ctx, w.x, w.y, w.w, w.h, w.deep, t);
 
+  // Secret walls look like solid ground until the ball rolls inside.
+  l.secrets.forEach((s, i) => {
+    if (!vis(s.x, s.w)) return;
+    ctx.globalAlpha = e.secretAlpha[i] ?? 1;
+    const roofed = e.statics.some(
+      (b) => !b.oneWay && Math.abs(b.y + b.h - s.y) < 2 && b.x < s.x + s.w && b.x + b.w > s.x,
+    );
+    drawSolidBody(ctx, s, THEME_KIND[l.theme], l.theme, !roofed);
+    ctx.globalAlpha = 1;
+  });
+
   // Particles
   for (const pt of e.particles) {
     const a = Math.max(0, pt.life / pt.max);
@@ -193,10 +214,10 @@ export function render(e: Engine) {
   ctx.globalAlpha = 1;
   ctx.restore();
 
-  if (l.theme === "cave") {
+  if (l.theme === "cave" || l.theme === "temple") {
     const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
     g.addColorStop(0, "rgba(0,0,0,0)");
-    g.addColorStop(1, "rgba(10,5,25,0.55)");
+    g.addColorStop(1, l.theme === "cave" ? "rgba(10,5,25,0.55)" : "rgba(25,12,0,0.5)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
   }
