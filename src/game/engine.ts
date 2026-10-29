@@ -613,6 +613,90 @@ export class Engine {
     return x > this.cam.x - 100 && x < this.cam.x + this.viewW + 100;
   }
 
+  /** Hanging rocks wobble when the ball comes near, drop, shatter, then grow back. */
+  private updateRocks(dt: number) {
+    const p = this.player;
+    const alive = p && p.dead <= 0 && !this.won;
+    for (const r of this.rocks) {
+      r.t += dt;
+      if (r.state === "hang") {
+        if (alive && Math.abs(p.x - r.x) < 140 && p.y > r.y) {
+          r.state = "shake";
+          r.t = 0;
+          if (this.onScreen(r.x)) audio.play("rumble");
+        }
+      } else if (r.state === "shake") {
+        if (Math.random() < dt * 20) {
+          this.particles.push({
+            x: r.x + (Math.random() - 0.5) * ROCK,
+            y: r.y - ROCK / 2,
+            vx: (Math.random() - 0.5) * 30,
+            vy: 40,
+            life: 0.6,
+            max: 0.6,
+            size: 2 + Math.random() * 2,
+            color: "#c9b79c",
+            grav: 500,
+            shape: "dot",
+          });
+        }
+        if (r.t > 0.5) {
+          r.state = "fall";
+          r.t = 0;
+          r.vy = 0;
+        }
+      } else if (r.state === "fall") {
+        const prevB = r.y + ROCK / 2;
+        r.vy = Math.min(r.vy + 2400 * dt, 1300);
+        r.y += r.vy * dt;
+        const nb = r.y + ROCK / 2;
+        let hit = r.y > this.level.height + 100;
+        const land = (b: Box) => {
+          if (!hit && r.x > b.x && r.x < b.x + b.w && prevB <= b.y + 1 && nb >= b.y) {
+            r.y = b.y - ROCK / 2;
+            hit = true;
+          }
+        };
+        for (const b of this.statics) land(b);
+        for (const b of this.breakables) if (!b.broken) land(b.box);
+        for (const g of this.gates) if (g.open < 1) land(g.box);
+        if (hit) this.shatterRock(r);
+      } else if (r.state === "gone" && r.t > 2.6) {
+        r.state = "hang";
+        r.t = 0;
+        r.y = r.homeY;
+      }
+    }
+  }
+
+  private shatterRock(r: RockRt) {
+    r.state = "gone";
+    r.t = 0;
+    if (this.onScreen(r.x)) {
+      audio.play("smash");
+      this.shake = Math.max(this.shake, 0.12);
+    }
+    this.burst(r.x, r.y, 14, "#9c8f80", "shard", 220);
+  }
+
+  /** Try to smash a cracked block the ball just ran into. Returns true when it broke. */
+  private trySmash(b: Box, hit: "side" | "top" | "bottom", speed: number) {
+    if (b.brk === undefined) return false;
+    const br = this.breakables[b.brk];
+    if (!br || br.broken) return false;
+    if (!canSmash(this.player.form, !!br.def.strong, hit, speed)) return false;
+    br.broken = true;
+    audio.play("smash");
+    this.shake = Math.max(this.shake, 0.18);
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    for (let i = 0; i < 3; i++) {
+      this.burst(cx, cy + (i - 1) * b.h * 0.3, 8, br.def.strong ? "#8e8a9c" : "#c9a36f", "shard", 260);
+    }
+    this.burst(cx, cy, 6, "#f3e6cf", "dot", 160);
+    return true;
+  }
+
   private moveBox(b: Box, nx: number, ny: number) {
     b.dx = nx - b.x;
     b.dy = ny - b.y;
@@ -678,6 +762,8 @@ export class Engine {
     for (const c of this.crushers) test(c.box);
     for (const pl of this.platforms) test(pl.box);
     for (const s of this.swings) test(s.box);
+    for (const b of this.breakables) if (!b.broken) test(b.box);
+    for (const g of this.gates) if (g.open < 1) test(g.box);
     return out;
   }
 
