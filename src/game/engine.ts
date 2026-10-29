@@ -836,6 +836,11 @@ export class Engine {
     for (const b of solids) {
       if (b.oneWay) continue;
       if (!overlap(p, b)) continue;
+      // Rolling fast into a cracked block smashes straight through it.
+      if (b.brk !== undefined && this.trySmash(b, "side", Math.abs(p.vx))) {
+        p.vx *= 0.75;
+        continue;
+      }
       // Step up small ledges (like the rim of a shallow pond).
       const stepH = p.y + R - b.y;
       if (p.onGround && stepH > 0 && stepH <= 24 && !this.blockedAbove(solids, b.y - 2 * R - 1)) {
@@ -872,11 +877,19 @@ export class Engine {
         if (p.vy < 0 || prevBottom > b.prevY + 2 + Math.max(0, b.dy) + 0.5) continue;
       }
       if (p.vy >= 0 && prevBottom <= b.y + Math.max(8, p.vy * dt + Math.abs(b.dy) + 2)) {
+        // A hard landing (or any Stone Ball touch) breaks a cracked floor.
+        if (b.brk !== undefined && this.trySmash(b, "top", p.vy)) {
+          p.vy *= 0.5;
+          continue;
+        }
         p.y = b.y - R;
         p.onGround = true;
         p.ground = b;
         p.vy = 0;
         if (!wasGround && impact > 260) this.land(impact);
+      } else if (!b.oneWay && p.vy < 0 && b.brk !== undefined && this.trySmash(b, "bottom", -p.vy)) {
+        // Head-butted a cracked block from below.
+        p.vy *= 0.6;
       } else if (!b.oneWay && p.vy < 0) {
         p.y = b.y + b.h + R;
         p.vy = 0;
