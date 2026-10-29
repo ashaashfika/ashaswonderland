@@ -16,7 +16,11 @@ export type Sfx =
   | "gameover"
   | "click"
   | "denied"
-  | "pop";
+  | "pop"
+  | "smash"
+  | "switch"
+  | "rumble"
+  | "secret";
 
 export interface AudioSettings {
   music: number;
@@ -51,6 +55,34 @@ const MELODIES: Record<string, number[]> = {
   cave: [
     69, 0, 0, 72, 76, 0, 74, 0, 69, 0, 0, 67, 69, 0, 0, 0, 72, 0, 0, 76, 79, 0, 76, 0, 74, 0, 72, 0,
     69, 0, 0, 0,
+  ],
+  desert: [
+    69, 0, 70, 73, 74, 0, 73, 70, 69, 0, 67, 69, 70, 0, 0, 0, 74, 76, 77, 0, 76, 74, 73, 0, 70, 73,
+    70, 69, 67, 0, 69, 0,
+  ],
+  ruins: [
+    74, 0, 76, 79, 0, 76, 74, 0, 72, 74, 76, 0, 69, 0, 72, 0, 74, 0, 79, 81, 79, 0, 76, 74, 72, 0,
+    74, 76, 74, 0, 0, 0,
+  ],
+  castle: [
+    72, 72, 79, 0, 77, 76, 74, 0, 72, 0, 74, 76, 74, 0, 67, 0, 72, 72, 79, 0, 81, 79, 77, 76, 74,
+    76, 74, 72, 72, 0, 0, 0,
+  ],
+  mountain: [
+    76, 0, 79, 84, 0, 83, 79, 0, 76, 79, 81, 0, 79, 0, 76, 0, 74, 0, 76, 79, 0, 81, 84, 0, 83, 81,
+    79, 76, 74, 0, 0, 0,
+  ],
+  snow: [
+    84, 0, 79, 0, 76, 0, 79, 81, 79, 0, 76, 0, 72, 0, 0, 0, 81, 0, 79, 0, 76, 0, 74, 76, 72, 0, 74,
+    0, 76, 0, 0, 0,
+  ],
+  factory: [
+    72, 72, 0, 75, 0, 72, 77, 0, 72, 72, 0, 75, 0, 79, 77, 0, 72, 72, 0, 75, 0, 72, 70, 0, 72, 0,
+    67, 0, 70, 72, 0, 0,
+  ],
+  temple: [
+    69, 0, 0, 72, 74, 0, 76, 0, 72, 0, 0, 69, 67, 0, 0, 0, 69, 0, 72, 0, 77, 0, 76, 74, 72, 0, 0,
+    74, 69, 0, 0, 0,
   ],
 };
 const BASS = [48, 43, 45, 41]; // C G Am F, one per bar
@@ -250,6 +282,23 @@ class GameAudio {
       case "denied":
         this.tone(200, 0.15, { type: "square", vol: 0.08 });
         this.tone(170, 0.2, { type: "square", vol: 0.08, delay: 0.12 });
+        break;
+      case "smash":
+        this.noise(0.35, { vol: 0.4, freq: 900, to: 150 });
+        this.tone(110, 0.25, { type: "triangle", to: 55, vol: 0.25 });
+        break;
+      case "switch":
+        this.tone(NOTE(79), 0.08, { type: "square", vol: 0.1 });
+        this.tone(NOTE(86), 0.18, { type: "triangle", vol: 0.18, delay: 0.08 });
+        this.noise(0.5, { vol: 0.12, freq: 220, type: "lowpass", delay: 0.15 });
+        break;
+      case "rumble":
+        this.noise(0.5, { vol: 0.18, freq: 140, type: "lowpass" });
+        break;
+      case "secret":
+        [79, 83, 86, 91, 95].forEach((n, i) =>
+          this.tone(NOTE(n), 0.25, { type: "sine", vol: 0.15, delay: i * 0.07 }),
+        );
         break;
     }
   }
