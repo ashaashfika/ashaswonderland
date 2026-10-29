@@ -6,12 +6,24 @@ import {
   SCORE,
   STARTING_LIVES,
   canFinishLevel,
+  canSmash,
   eggsStillNeeded,
   finalScore,
+  rockHurts,
   takeHit,
   transformAt,
 } from "./rules";
-import type { EngineEvent, Form, HudState, LevelDef, SolidKind, StationDef, Trail } from "./types";
+import type {
+  BreakableDef,
+  EngineEvent,
+  Form,
+  HudState,
+  LevelDef,
+  Rect,
+  SolidKind,
+  StationDef,
+  Trail,
+} from "./types";
 
 export const R = 18;
 export const VIEW_H = 540;
@@ -78,7 +90,37 @@ export interface Box {
   dx: number;
   dy: number;
   prevY: number;
+  /** Conveyor belt speed (units per second). */
+  belt?: number;
+  /** Index into `breakables` when this box is a cracked block. */
+  brk?: number;
 }
+
+export interface BreakRt {
+  box: Box;
+  def: BreakableDef;
+  broken: boolean;
+}
+
+export interface GateRt {
+  box: Box;
+  def: Rect;
+  /** 0 = closed, 1 = fully lowered into the floor. */
+  open: number;
+  opening: boolean;
+}
+
+export interface RockRt {
+  x: number;
+  y: number;
+  homeY: number;
+  vy: number;
+  state: "hang" | "shake" | "fall" | "gone";
+  t: number;
+}
+
+/** Size of a falling rock. */
+export const ROCK = 40;
 
 export interface CrusherRt {
   box: Box;
@@ -178,6 +220,13 @@ export class Engine {
   stones: { box: Box; def: LevelDef["stones"][number] }[] = [];
   crushers: CrusherRt[] = [];
   enemies: EnemyRt[] = [];
+  breakables: BreakRt[] = [];
+  gates: GateRt[] = [];
+  buttonsOn: boolean[] = [];
+  rocks: RockRt[] = [];
+  /** How solid each secret wall looks right now (1 = fully hiding the room). */
+  secretAlpha: number[] = [];
+  secretFound: boolean[] = [];
   springAnim: number[] = [];
   eggsTaken: boolean[] = [];
   starsTaken: boolean[] = [];
