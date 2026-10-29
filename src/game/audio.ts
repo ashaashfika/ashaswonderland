@@ -317,7 +317,8 @@ class GameAudio {
     if (this.musicTimer !== null && this.melody === melody) return;
     this.stopMusic();
     this.melody = melody;
-    this.tempo = theme === "cave" ? 100 : 116;
+    this.tempo =
+      theme === "cave" || theme === "temple" ? 100 : theme === "factory" ? 126 : theme === "castle" ? 108 : 116;
     this.musicStep = 0;
     this.nextNoteTime = this.ctx.currentTime + 0.1;
     this.musicTimer = window.setInterval(() => this.schedule(), 60);
