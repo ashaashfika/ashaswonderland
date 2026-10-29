@@ -6,12 +6,24 @@ import {
   SCORE,
   STARTING_LIVES,
   canFinishLevel,
+  canSmash,
   eggsStillNeeded,
   finalScore,
+  rockHurts,
   takeHit,
   transformAt,
 } from "./rules";
-import type { EngineEvent, Form, HudState, LevelDef, SolidKind, StationDef, Trail } from "./types";
+import type {
+  BreakableDef,
+  EngineEvent,
+  Form,
+  HudState,
+  LevelDef,
+  Rect,
+  SolidKind,
+  StationDef,
+  Trail,
+} from "./types";
 
 export const R = 18;
 export const VIEW_H = 540;
@@ -78,7 +90,37 @@ export interface Box {
   dx: number;
   dy: number;
   prevY: number;
+  /** Conveyor belt speed (units per second). */
+  belt?: number;
+  /** Index into `breakables` when this box is a cracked block. */
+  brk?: number;
 }
+
+export interface BreakRt {
+  box: Box;
+  def: BreakableDef;
+  broken: boolean;
+}
+
+export interface GateRt {
+  box: Box;
+  def: Rect;
+  /** 0 = closed, 1 = fully lowered into the floor. */
+  open: number;
+  opening: boolean;
+}
+
+export interface RockRt {
+  x: number;
+  y: number;
+  homeY: number;
+  vy: number;
+  state: "hang" | "shake" | "fall" | "gone";
+  t: number;
+}
+
+/** Size of a falling rock. */
+export const ROCK = 40;
 
 export interface CrusherRt {
   box: Box;
@@ -178,6 +220,13 @@ export class Engine {
   stones: { box: Box; def: LevelDef["stones"][number] }[] = [];
   crushers: CrusherRt[] = [];
   enemies: EnemyRt[] = [];
+  breakables: BreakRt[] = [];
+  gates: GateRt[] = [];
+  buttonsOn: boolean[] = [];
+  rocks: RockRt[] = [];
+  /** How solid each secret wall looks right now (1 = fully hiding the room). */
+  secretAlpha: number[] = [];
+  secretFound: boolean[] = [];
   springAnim: number[] = [];
   eggsTaken: boolean[] = [];
   starsTaken: boolean[] = [];
@@ -247,7 +296,33 @@ export class Engine {
       dy: 0,
       prevY: y,
     });
-    this.statics = l.solids.map((s) => mk(s.x, s.y, s.w, s.h, s.kind, !!s.oneWay));
+    this.statics = l.solids.map((s) => {
+      const b = mk(s.x, s.y, s.w, s.h, s.kind, !!s.oneWay);
+      if (s.belt) b.belt = s.belt;
+      return b;
+    });
+    this.breakables = l.breakables.map((def, i) => {
+      const box = mk(def.x, def.y, def.w, def.h, "rock");
+      box.brk = i;
+      return { def, box, broken: false };
+    });
+    this.gates = l.gates.map((def) => ({
+      def,
+      box: mk(def.x, def.y, def.w, def.h, "metal"),
+      open: 0,
+      opening: false,
+    }));
+    this.buttonsOn = l.buttons.map(() => false);
+    this.rocks = l.rockfalls.map((r) => ({
+      x: r.x,
+      y: r.y,
+      homeY: r.y,
+      vy: 0,
+      state: "hang",
+      t: 0,
+    }));
+    this.secretAlpha = l.secrets.map(() => 1);
+    this.secretFound = l.secrets.map(() => false);
     this.platforms = l.moving.map((def) => ({
       def,
       box: mk(def.x, def.y, def.w, 18, "wood", true),
@@ -426,6 +501,8 @@ export class Engine {
         p.x += p.ground.dx;
         p.y += p.ground.dy;
       }
+      // Conveyor belts slide the ball along (walls still stop it in updatePlayer).
+      if (p.onGround && p.ground?.belt) p.x += p.ground.belt * dt;
       this.jumpEdge = this.latch.jump || (this.input.jump && !this.prevJump);
       this.latch.jump = false;
       const steps = Math.ceil(dt / (1 / 120));
@@ -501,6 +578,15 @@ export class Engine {
       this.moveBox(c.box, c.box.x, y);
       this.pushPlayer(c.box);
     }
+    // Gates sink into the floor once their button is pressed.
+    for (const g of this.gates) {
+      if (!g.opening || g.open >= 1) continue;
+      g.open = Math.min(1, g.open + dt / 0.9);
+      const k = g.open * g.open * (3 - 2 * g.open);
+      this.moveBox(g.box, g.def.x, g.def.y + g.def.h * k);
+      g.box.h = g.def.h * (1 - k);
+    }
+    this.updateRocks(dt);
     for (const e of this.enemies) {
       e.t += dt;
       if (!e.alive) {
@@ -525,6 +611,90 @@ export class Engine {
 
   private onScreen(x: number) {
     return x > this.cam.x - 100 && x < this.cam.x + this.viewW + 100;
+  }
+
+  /** Hanging rocks wobble when the ball comes near, drop, shatter, then grow back. */
+  private updateRocks(dt: number) {
+    const p = this.player;
+    const alive = p && p.dead <= 0 && !this.won;
+    for (const r of this.rocks) {
+      r.t += dt;
+      if (r.state === "hang") {
+        if (alive && Math.abs(p.x - r.x) < 140 && p.y > r.y) {
+          r.state = "shake";
+          r.t = 0;
+          if (this.onScreen(r.x)) audio.play("rumble");
+        }
+      } else if (r.state === "shake") {
+        if (Math.random() < dt * 20) {
+          this.particles.push({
+            x: r.x + (Math.random() - 0.5) * ROCK,
+            y: r.y - ROCK / 2,
+            vx: (Math.random() - 0.5) * 30,
+            vy: 40,
+            life: 0.6,
+            max: 0.6,
+            size: 2 + Math.random() * 2,
+            color: "#c9b79c",
+            grav: 500,
+            shape: "dot",
+          });
+        }
+        if (r.t > 0.5) {
+          r.state = "fall";
+          r.t = 0;
+          r.vy = 0;
+        }
+      } else if (r.state === "fall") {
+        const prevB = r.y + ROCK / 2;
+        r.vy = Math.min(r.vy + 2400 * dt, 1300);
+        r.y += r.vy * dt;
+        const nb = r.y + ROCK / 2;
+        let hit = r.y > this.level.height + 100;
+        const land = (b: Box) => {
+          if (!hit && r.x > b.x && r.x < b.x + b.w && prevB <= b.y + 1 && nb >= b.y) {
+            r.y = b.y - ROCK / 2;
+            hit = true;
+          }
+        };
+        for (const b of this.statics) land(b);
+        for (const b of this.breakables) if (!b.broken) land(b.box);
+        for (const g of this.gates) if (g.open < 1) land(g.box);
+        if (hit) this.shatterRock(r);
+      } else if (r.state === "gone" && r.t > 2.6) {
+        r.state = "hang";
+        r.t = 0;
+        r.y = r.homeY;
+      }
+    }
+  }
+
+  private shatterRock(r: RockRt) {
+    r.state = "gone";
+    r.t = 0;
+    if (this.onScreen(r.x)) {
+      audio.play("smash");
+      this.shake = Math.max(this.shake, 0.12);
+    }
+    this.burst(r.x, r.y, 14, "#9c8f80", "shard", 220);
+  }
+
+  /** Try to smash a cracked block the ball just ran into. Returns true when it broke. */
+  private trySmash(b: Box, hit: "side" | "top" | "bottom", speed: number) {
+    if (b.brk === undefined) return false;
+    const br = this.breakables[b.brk];
+    if (!br || br.broken) return false;
+    if (!canSmash(this.player.form, !!br.def.strong, hit, speed)) return false;
+    br.broken = true;
+    audio.play("smash");
+    this.shake = Math.max(this.shake, 0.18);
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    for (let i = 0; i < 3; i++) {
+      this.burst(cx, cy + (i - 1) * b.h * 0.3, 8, br.def.strong ? "#8e8a9c" : "#c9a36f", "shard", 260);
+    }
+    this.burst(cx, cy, 6, "#f3e6cf", "dot", 160);
+    return true;
   }
 
   private moveBox(b: Box, nx: number, ny: number) {
@@ -592,6 +762,8 @@ export class Engine {
     for (const c of this.crushers) test(c.box);
     for (const pl of this.platforms) test(pl.box);
     for (const s of this.swings) test(s.box);
+    for (const b of this.breakables) if (!b.broken) test(b.box);
+    for (const g of this.gates) if (g.open < 1) test(g.box);
     return out;
   }
 
@@ -664,6 +836,11 @@ export class Engine {
     for (const b of solids) {
       if (b.oneWay) continue;
       if (!overlap(p, b)) continue;
+      // Rolling fast into a cracked block smashes straight through it.
+      if (b.brk !== undefined && this.trySmash(b, "side", Math.abs(p.vx))) {
+        p.vx *= 0.75;
+        continue;
+      }
       // Step up small ledges (like the rim of a shallow pond).
       const stepH = p.y + R - b.y;
       if (p.onGround && stepH > 0 && stepH <= 24 && !this.blockedAbove(solids, b.y - 2 * R - 1)) {
@@ -700,11 +877,19 @@ export class Engine {
         if (p.vy < 0 || prevBottom > b.prevY + 2 + Math.max(0, b.dy) + 0.5) continue;
       }
       if (p.vy >= 0 && prevBottom <= b.y + Math.max(8, p.vy * dt + Math.abs(b.dy) + 2)) {
+        // A hard landing (or any Stone Ball touch) breaks a cracked floor.
+        if (b.brk !== undefined && this.trySmash(b, "top", p.vy)) {
+          p.vy *= 0.5;
+          continue;
+        }
         p.y = b.y - R;
         p.onGround = true;
         p.ground = b;
         p.vy = 0;
         if (!wasGround && impact > 260) this.land(impact);
+      } else if (!b.oneWay && p.vy < 0 && b.brk !== undefined && this.trySmash(b, "bottom", -p.vy)) {
+        // Head-butted a cracked block from below.
+        p.vy *= 0.6;
       } else if (!b.oneWay && p.vy < 0) {
         p.y = b.y + b.h + R;
         p.vy = 0;
@@ -851,6 +1036,33 @@ export class Engine {
         p.sy = 1.35;
         this.springAnim[i] = 1;
         audio.play("spring");
+      }
+    });
+
+    // Falling rocks
+    for (const r of this.rocks) {
+      if (r.state !== "fall") continue;
+      if (dist2(p.x, p.y, r.x, r.y) < (R + ROCK / 2 - 3) ** 2) {
+        this.shatterRock(r);
+        if (rockHurts(p.form)) {
+          this.hurt("rock");
+          return;
+        }
+      }
+    }
+
+    // Buttons open their gate.
+    l.buttons.forEach((b, i) => {
+      if (this.buttonsOn[i]) return;
+      if (Math.abs(p.x - b.x) < 26 && p.y + R > b.y - 16 && p.y + R < b.y + 6) {
+        this.buttonsOn[i] = true;
+        const g = this.gates[b.gate];
+        if (g && !g.opening) {
+          g.opening = true;
+          this.toast("A gate is opening!");
+        }
+        audio.play("switch");
+        this.burst(b.x, b.y - 8, 10, "#7dff8a", "star", 140);
       }
     });
 
@@ -1082,6 +1294,21 @@ export class Engine {
     }
     this.floats = this.floats.filter((f) => f.life > 0);
     this.springAnim = this.springAnim.map((v) => Math.max(0, v - dt * 3));
+    // Secret walls fade away while the ball is inside them.
+    const pl = this.player;
+    this.level.secrets.forEach((s, i) => {
+      const inside =
+        pl.dead <= 0 && pl.x > s.x && pl.x < s.x + s.w && pl.y > s.y && pl.y < s.y + s.h;
+      if (inside && !this.secretFound[i]) {
+        this.secretFound[i] = true;
+        audio.play("secret");
+        this.toast("Secret area found!");
+        this.burst(pl.x, pl.y, 16, "#ffe27a", "star", 180);
+      }
+      const target = inside ? 0.18 : this.secretFound[i] ? 0.55 : 1;
+      const a = this.secretAlpha[i] ?? 1;
+      this.secretAlpha[i] = a + (target - a) * Math.min(1, dt * 6);
+    });
     this.shake = Math.max(0, this.shake - dt);
     const p = this.player;
     if (this.opts.trail !== "none" && p.dead <= 0) {
