@@ -54,3 +54,36 @@ export function transformAt(
 }
 
 export const TRAIL_UNLOCKS = { none: 0, sparkle: 4, rainbow: 9 } as const;
+
+/** Speeds the red ball needs to smash a cracked block. */
+export const SMASH = {
+  /** Rolling into its side. */
+  ram: 250,
+  /** Landing on top of it (any full jump does it). */
+  slam: 600,
+  /** Bumping it from below with a jump. */
+  headbutt: 350,
+} as const;
+
+/**
+ * Does hitting a cracked block break it?
+ * The red ball needs speed; the heavy Stone Ball breaks anything it touches (even strong blocks);
+ * the soft balloon never breaks anything.
+ */
+export function canSmash(
+  form: "normal" | "stone" | "balloon",
+  strong: boolean,
+  hit: "side" | "top" | "bottom",
+  speed: number,
+): boolean {
+  if (form === "balloon") return false;
+  if (form === "stone") return hit === "top" || speed >= 40;
+  if (strong) return false;
+  const need = hit === "side" ? SMASH.ram : hit === "top" ? SMASH.slam : SMASH.headbutt;
+  return speed >= need;
+}
+
+/** Falling rocks cost a life, except for the Stone Ball which shatters them. */
+export function rockHurts(form: "normal" | "stone" | "balloon"): boolean {
+  return form !== "stone";
+}
