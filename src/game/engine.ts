@@ -296,7 +296,33 @@ export class Engine {
       dy: 0,
       prevY: y,
     });
-    this.statics = l.solids.map((s) => mk(s.x, s.y, s.w, s.h, s.kind, !!s.oneWay));
+    this.statics = l.solids.map((s) => {
+      const b = mk(s.x, s.y, s.w, s.h, s.kind, !!s.oneWay);
+      if (s.belt) b.belt = s.belt;
+      return b;
+    });
+    this.breakables = l.breakables.map((def, i) => {
+      const box = mk(def.x, def.y, def.w, def.h, "rock");
+      box.brk = i;
+      return { def, box, broken: false };
+    });
+    this.gates = l.gates.map((def) => ({
+      def,
+      box: mk(def.x, def.y, def.w, def.h, "metal"),
+      open: 0,
+      opening: false,
+    }));
+    this.buttonsOn = l.buttons.map(() => false);
+    this.rocks = l.rockfalls.map((r) => ({
+      x: r.x,
+      y: r.y,
+      homeY: r.y,
+      vy: 0,
+      state: "hang",
+      t: 0,
+    }));
+    this.secretAlpha = l.secrets.map(() => 1);
+    this.secretFound = l.secrets.map(() => false);
     this.platforms = l.moving.map((def) => ({
       def,
       box: mk(def.x, def.y, def.w, 18, "wood", true),
