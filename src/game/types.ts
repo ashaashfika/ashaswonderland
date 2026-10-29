@@ -1,6 +1,18 @@
 export type Form = "normal" | "stone" | "balloon";
-export type Theme = "field" | "forest" | "hills" | "river" | "cave";
-export type SolidKind = "grass" | "rock" | "ice" | "wood";
+export type Theme =
+  | "field"
+  | "forest"
+  | "hills"
+  | "river"
+  | "cave"
+  | "desert"
+  | "ruins"
+  | "castle"
+  | "mountain"
+  | "snow"
+  | "factory"
+  | "temple";
+export type SolidKind = "grass" | "rock" | "ice" | "wood" | "sand" | "brick" | "metal" | "snow";
 
 export interface Rect {
   x: number;
@@ -12,6 +24,26 @@ export interface Rect {
 export interface SolidDef extends Rect {
   kind: SolidKind;
   oneWay?: boolean;
+  /** Conveyor belt: pushes whatever stands on it this many units per second (+ = right). */
+  belt?: number;
+}
+
+/** Cracked block the ball can smash. `strong` ones only break for the Stone Ball. */
+export interface BreakableDef extends Rect {
+  strong?: boolean;
+}
+
+/** Floor button that opens the gate with index `gate` (in this level's gates list). */
+export interface ButtonDef {
+  x: number;
+  y: number;
+  gate: number;
+}
+
+/** Rock hanging at (x, y) that drops when the ball passes underneath. */
+export interface RockfallDef {
+  x: number;
+  y: number;
 }
 
 /** Platform that glides between (x,y) and (x+dx, y+dy). One-way (land from above). */
@@ -96,7 +128,22 @@ export interface SignDef extends PointDef {
 }
 
 export type DecoKind =
-  "tree" | "pine" | "bush" | "flower" | "mushroom" | "rock" | "crystal" | "reed" | "grass";
+  | "tree"
+  | "pine"
+  | "bush"
+  | "flower"
+  | "mushroom"
+  | "rock"
+  | "crystal"
+  | "reed"
+  | "grass"
+  | "cactus"
+  | "pillar"
+  | "torch"
+  | "gear"
+  | "barrel"
+  | "urn"
+  | "snowpine";
 
 export interface DecoDef {
   kind: DecoKind;
@@ -131,6 +178,13 @@ export interface LevelDef {
   stations: StationDef[];
   signs: SignDef[];
   decos: DecoDef[];
+  /** Cracked blocks that can be smashed open. */
+  breakables: BreakableDef[];
+  /** Fake walls: look solid but the ball rolls through into a secret area. */
+  secrets: Rect[];
+  gates: Rect[];
+  buttons: ButtonDef[];
+  rockfalls: RockfallDef[];
   requiredEggs: number;
   final?: boolean;
 }
