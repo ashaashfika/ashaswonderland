@@ -578,6 +578,15 @@ export class Engine {
       this.moveBox(c.box, c.box.x, y);
       this.pushPlayer(c.box);
     }
+    // Gates sink into the floor once their button is pressed.
+    for (const g of this.gates) {
+      if (!g.opening || g.open >= 1) continue;
+      g.open = Math.min(1, g.open + dt / 0.9);
+      const k = g.open * g.open * (3 - 2 * g.open);
+      this.moveBox(g.box, g.def.x, g.def.y + g.def.h * k);
+      g.box.h = g.def.h * (1 - k);
+    }
+    this.updateRocks(dt);
     for (const e of this.enemies) {
       e.t += dt;
       if (!e.alive) {
