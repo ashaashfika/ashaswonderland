@@ -1039,6 +1039,33 @@ export class Engine {
       }
     });
 
+    // Falling rocks
+    for (const r of this.rocks) {
+      if (r.state !== "fall") continue;
+      if (dist2(p.x, p.y, r.x, r.y) < (R + ROCK / 2 - 3) ** 2) {
+        this.shatterRock(r);
+        if (rockHurts(p.form)) {
+          this.hurt("rock");
+          return;
+        }
+      }
+    }
+
+    // Buttons open their gate.
+    l.buttons.forEach((b, i) => {
+      if (this.buttonsOn[i]) return;
+      if (Math.abs(p.x - b.x) < 26 && p.y + R > b.y - 16 && p.y + R < b.y + 6) {
+        this.buttonsOn[i] = true;
+        const g = this.gates[b.gate];
+        if (g && !g.opening) {
+          g.opening = true;
+          this.toast("A gate is opening!");
+        }
+        audio.play("switch");
+        this.burst(b.x, b.y - 8, 10, "#7dff8a", "star", 140);
+      }
+    });
+
     // Collectibles
     l.eggs.forEach((e, i) => {
       if (this.eggsTaken[i]) return;
@@ -1267,6 +1294,21 @@ export class Engine {
     }
     this.floats = this.floats.filter((f) => f.life > 0);
     this.springAnim = this.springAnim.map((v) => Math.max(0, v - dt * 3));
+    // Secret walls fade away while the ball is inside them.
+    const pl = this.player;
+    this.level.secrets.forEach((s, i) => {
+      const inside =
+        pl.dead <= 0 && pl.x > s.x && pl.x < s.x + s.w && pl.y > s.y && pl.y < s.y + s.h;
+      if (inside && !this.secretFound[i]) {
+        this.secretFound[i] = true;
+        audio.play("secret");
+        this.toast("Secret area found!");
+        this.burst(pl.x, pl.y, 16, "#ffe27a", "star", 180);
+      }
+      const target = inside ? 0.18 : this.secretFound[i] ? 0.55 : 1;
+      const a = this.secretAlpha[i] ?? 1;
+      this.secretAlpha[i] = a + (target - a) * Math.min(1, dt * 6);
+    });
     this.shake = Math.max(0, this.shake - dt);
     const p = this.player;
     if (this.opts.trail !== "none" && p.dead <= 0) {
