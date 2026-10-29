@@ -501,6 +501,8 @@ export class Engine {
         p.x += p.ground.dx;
         p.y += p.ground.dy;
       }
+      // Conveyor belts slide the ball along (walls still stop it in updatePlayer).
+      if (p.onGround && p.ground?.belt) p.x += p.ground.belt * dt;
       this.jumpEdge = this.latch.jump || (this.input.jump && !this.prevJump);
       this.latch.jump = false;
       const steps = Math.ceil(dt / (1 / 120));
