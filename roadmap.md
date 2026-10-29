@@ -5,3 +5,4 @@
 - [x] Tests + build check for the website and game
 - [x] Global leaderboard: players compare best scores per level with other players (needs Lovable Cloud; ask about names/sign-in)
 - [x] River Crossing Quest from its own Lovable project: original code, sounds, animations, pictures and 10 levels in its own folder, listed in Games/Featured, card image is a real screenshot
+- [ ] Bouncy Ball: 15 new levels (6–20) after the current five — pyramids, tomb, ruins, forest, caves, mountains, ice, castles, factories, hidden temples; new obstacles: smashable cracked walls/floors (eggs hidden inside), secret rooms, buttons + gates, falling rocks, conveyor belts
