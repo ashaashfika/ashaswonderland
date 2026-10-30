@@ -5,6 +5,22 @@ export const GY = 760;
 /** World height of every level. */
 export const LH = 900;
 
+/** What the ground is made of in each world. */
+export const THEME_KIND: Record<Theme, SolidKind> = {
+  field: "grass",
+  forest: "grass",
+  hills: "grass",
+  river: "grass",
+  cave: "rock",
+  desert: "sand",
+  ruins: "brick",
+  castle: "brick",
+  mountain: "rock",
+  snow: "snow",
+  factory: "metal",
+  temple: "brick",
+};
+
 function seeded(seed: number) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -26,7 +42,7 @@ class LevelBuilder {
     width: number,
     height = LH,
   ) {
-    this.defaultKind = theme === "cave" ? "rock" : "grass";
+    this.defaultKind = THEME_KIND[theme];
     this.l = {
       id,
       name,
@@ -52,8 +68,46 @@ class LevelBuilder {
       stations: [],
       signs: [],
       decos: [],
+      breakables: [],
+      secrets: [],
+      gates: [],
+      buttons: [],
+      rockfalls: [],
       requiredEggs: 0,
     };
+  }
+
+  /** Solid block hanging from above the top of the world down to `bottom`. */
+  ceiling(x1: number, x2: number, bottom: number, kind?: SolidKind) {
+    return this.block(x1, -80, x2 - x1, bottom + 80, kind);
+  }
+  /** Cracked block. Red Ball smashes it by speed; `strong` ones need the Stone Ball. */
+  crack(x: number, y: number, w: number, h: number, strong = false) {
+    this.l.breakables.push(strong ? { x, y, w, h, strong } : { x, y, w, h });
+    return this;
+  }
+  /** Fake wall: looks like solid ground, but the ball passes through into a secret. */
+  secret(x: number, y: number, w: number, h: number) {
+    this.l.secrets.push({ x, y, w, h });
+    return this;
+  }
+  /** Gate that sinks into the floor when a button pointing at it is pressed. */
+  gate(x: number, y: number, w: number, h: number) {
+    this.l.gates.push({ x, y, w, h });
+    return this;
+  }
+  button(x: number, gate: number, y = GY) {
+    this.l.buttons.push({ x, y, gate });
+    return this;
+  }
+  rockfall(x: number, y: number) {
+    this.l.rockfalls.push({ x, y });
+    return this;
+  }
+  /** Conveyor-belt floor from x to x+w that pushes at `speed` (+ right, − left). */
+  belt(x: number, y: number, w: number, speed: number) {
+    this.l.solids.push({ x, y, w, h: this.l.height - y + 80, kind: "metal", belt: speed });
+    return this;
   }
 
   ground(x1: number, x2: number, top = GY, kind?: SolidKind) {
@@ -135,8 +189,8 @@ class LevelBuilder {
     this.l.moving.push({ x, y, w, dx, dy, period, phase });
     return this;
   }
-  swing(px: number, py: number, len: number, amp: number, period: number, w = 110) {
-    this.l.swings.push({ px, py, len, amp, period, w });
+  swing(px: number, py: number, len: number, amp: number, period: number, w = 110, phase = 0) {
+    this.l.swings.push(phase ? { px, py, len, amp, period, w, phase } : { px, py, len, amp, period, w });
     return this;
   }
   water(x: number, y: number, w: number, h: number, deep: boolean) {
@@ -171,6 +225,13 @@ const DECO_SETS: Record<Theme, DecoKind[]> = {
   hills: ["flower", "flower", "tree", "bush", "grass", "rock", "flower"],
   river: ["reed", "reed", "flower", "bush", "tree", "rock", "grass"],
   cave: ["crystal", "rock", "mushroom", "crystal", "rock", "mushroom"],
+  desert: ["cactus", "cactus", "rock", "urn", "cactus", "rock"],
+  ruins: ["pillar", "bush", "flower", "grass", "urn", "tree", "flower"],
+  castle: ["torch", "barrel", "rock", "torch", "bush", "barrel"],
+  mountain: ["pine", "rock", "flower", "grass", "bush", "rock", "pine"],
+  snow: ["snowpine", "snowpine", "rock", "snowpine", "crystal"],
+  factory: ["gear", "barrel", "barrel", "gear", "rock"],
+  temple: ["torch", "urn", "pillar", "crystal", "torch", "urn"],
 };
 
 function decorate(l: LevelDef): DecoDef[] {
@@ -182,14 +243,17 @@ function decorate(l: LevelDef): DecoDef[] {
     ...l.springs.map((s) => [s.x - 40, s.x + 40]),
     ...l.stations.map((s) => [s.x - 40, s.x + 40]),
     ...l.checkpoints.map((s) => [s.x - 30, s.x + 30]),
+    ...l.buttons.map((s) => [s.x - 30, s.x + 30]),
+    ...l.gates.map((g) => [g.x - 20, g.x + g.w + 20]),
+    ...l.breakables.map((g) => [g.x - 10, g.x + g.w + 10]),
     [l.flag.x - 40, l.flag.x + 80],
   ];
   for (const s of l.solids) {
-    if (s.oneWay || s.kind === "ice" || s.w < 70) continue;
+    if (s.oneWay || s.kind === "ice" || s.w < 70 || s.belt || s.y < 0) continue;
     let x = s.x + 20 + rand() * 40;
     while (x < s.x + s.w - 20) {
       const kind = set[Math.floor(rand() * set.length)] ?? "flower";
-      const big = kind === "tree" || kind === "pine";
+      const big = kind === "tree" || kind === "pine" || kind === "snowpine";
       const blocked = busy.some(([a = 0, b = 0]) => x > a && x < b);
       const tall = big && (s.w < 220 || s.h < 100);
       if (!blocked && !tall) {
@@ -202,11 +266,18 @@ function decorate(l: LevelDef): DecoDef[] {
   const order: Record<DecoKind, number> = {
     tree: 0,
     pine: 0,
+    snowpine: 0,
+    pillar: 0,
     bush: 1,
+    gear: 1,
     rock: 2,
     crystal: 2,
+    barrel: 2,
+    urn: 2,
+    cactus: 2,
     mushroom: 3,
     reed: 3,
+    torch: 3,
     flower: 4,
     grass: 4,
   };
