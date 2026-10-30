@@ -71,7 +71,7 @@ const submitSchema = z.object({
         stars: z.number().int(),
       }),
     )
-    .max(20),
+    .max(50),
 });
 
 export interface SubmitOutcome {

@@ -62,6 +62,69 @@ const PALETTES: Record<Theme, Palette> = {
     sun: null,
     cloud: "#ffffff",
   },
+  desert: {
+    skyTop: "#5fb4ec",
+    skyBottom: "#ffe9b8",
+    far: "#e7c48a",
+    mid: "#e9b866",
+    near: "#d9a24f",
+    sun: "#fff1b0",
+    cloud: "#fffaf0",
+  },
+  ruins: {
+    skyTop: "#7cc0e8",
+    skyBottom: "#ffe6c7",
+    far: "#b9cfa0",
+    mid: "#94b97a",
+    near: "#6f9c5a",
+    sun: "#ffe6a0",
+    cloud: "#ffffff",
+  },
+  castle: {
+    skyTop: "#3b3a6e",
+    skyBottom: "#f3a77a",
+    far: "#6d5f8f",
+    mid: "#4f4673",
+    near: "#3a3358",
+    sun: "#fff4d6",
+    cloud: "#f7d7c8",
+  },
+  mountain: {
+    skyTop: "#4aa3ea",
+    skyBottom: "#d9f0ff",
+    far: "#a9bfd6",
+    mid: "#7f9cb8",
+    near: "#4f8a5a",
+    sun: "#fff6c4",
+    cloud: "#ffffff",
+  },
+  snow: {
+    skyTop: "#8fc3e8",
+    skyBottom: "#f2f9ff",
+    far: "#cfe2f1",
+    mid: "#e8f2fa",
+    near: "#d3e5f2",
+    sun: "#fffbe6",
+    cloud: "#ffffff",
+  },
+  factory: {
+    skyTop: "#6b6f80",
+    skyBottom: "#f0b98a",
+    far: "#7b7a86",
+    mid: "#5b5d6b",
+    near: "#44464f",
+    sun: "#ffd9a0",
+    cloud: "#d8d4d0",
+  },
+  temple: {
+    skyTop: "#1f160e",
+    skyBottom: "#4a3520",
+    far: "#33261a",
+    mid: "#3f2e1e",
+    near: "#4d3824",
+    sun: null,
+    cloud: "#ffffff",
+  },
 };
 
 export function render(e: Engine) {
@@ -273,6 +336,10 @@ function drawBackground(
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   const yOff = -camY * 0.08;
+  if (NEW_BACKDROPS[theme]) {
+    NEW_BACKDROPS[theme]!(ctx, pal, camX, yOff, W, H, t);
+    return;
+  }
 
   if (theme === "cave") {
     // Distant glowing crystals and stalactites.
@@ -376,6 +443,295 @@ function drawBackground(
     }
   }
   hillLayer(ctx, camX * 0.45, H * 0.74 + yOff, W, H, pal.near, 40, 0.011, 9);
+}
+
+type Backdrop = (
+  ctx: Ctx,
+  pal: Palette,
+  camX: number,
+  yOff: number,
+  W: number,
+  H: number,
+  t: number,
+) => void;
+
+/** Repeats `draw` across the screen at a parallax factor, one call per tile. */
+function tiles(
+  W: number,
+  camX: number,
+  par: number,
+  size: number,
+  draw: (x: number, id: number) => void,
+) {
+  const off = camX * par;
+  for (let i = -1; i < W / size + 2; i++) {
+    const id = Math.floor(off / size) + i;
+    draw(id * size - off, id);
+  }
+}
+
+function sunAndClouds(ctx: Ctx, pal: Palette, camX: number, yOff: number, W: number, t: number) {
+  if (pal.sun) {
+    const sx = W * 0.8,
+      sy = 80 + yOff;
+    const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 110);
+    sg.addColorStop(0, "rgba(255,250,210,0.8)");
+    sg.addColorStop(1, "rgba(255,250,210,0)");
+    ctx.fillStyle = sg;
+    circle(ctx, sx, sy, 110);
+    ctx.fillStyle = pal.sun;
+    circle(ctx, sx, sy, 38);
+  }
+  for (let i = 0; i < 5; i++) {
+    const span = W + 400;
+    const x = ((((i * 337 + t * (8 + (i % 3) * 5) - camX * 0.08) % span) + span) % span) - 200;
+    drawCloud(ctx, x, 40 + ((i * 61) % 150) + yOff, 0.7 + (i % 3) * 0.25, pal.cloud);
+  }
+}
+
+function peaks(
+  ctx: Ctx,
+  W: number,
+  camX: number,
+  par: number,
+  base: number,
+  height: number,
+  color: string,
+  cap: string | null,
+) {
+  tiles(W, camX, par, 160, (x, id) => {
+    const h = height * (0.6 + 0.4 * hash(id * 3.3));
+    const px = x + 80 + (hash(id) - 0.5) * 60;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(px - 150, base);
+    ctx.lineTo(px, base - h);
+    ctx.lineTo(px + 150, base);
+    ctx.fill();
+    if (cap) {
+      ctx.fillStyle = cap;
+      ctx.beginPath();
+      ctx.moveTo(px - 42, base - h + 42 * (h / 150));
+      ctx.lineTo(px, base - h);
+      ctx.lineTo(px + 42, base - h + 42 * (h / 150));
+      ctx.lineTo(px + 18, base - h + 34 * (h / 150));
+      ctx.lineTo(px, base - h + 46 * (h / 150));
+      ctx.lineTo(px - 16, base - h + 32 * (h / 150));
+      ctx.fill();
+    }
+  });
+}
+
+const NEW_BACKDROPS: Partial<Record<Theme, Backdrop>> = {
+  desert(ctx, pal, camX, yOff, W, H, t) {
+    sunAndClouds(ctx, pal, camX, yOff, W, t);
+    // Pyramids on the horizon.
+    tiles(W, camX, 0.12, 420, (x, id) => {
+      if (hash(id) < 0.3) return;
+      const s = 90 + hash(id + 2) * 110;
+      const px = x + hash(id + 7) * 160;
+      const base = H * 0.6 + yOff;
+      ctx.fillStyle = pal.far;
+      ctx.beginPath();
+      ctx.moveTo(px - s, base);
+      ctx.lineTo(px, base - s * 0.9);
+      ctx.lineTo(px + s, base);
+      ctx.fill();
+      ctx.fillStyle = "rgba(160,110,50,0.35)";
+      ctx.beginPath();
+      ctx.moveTo(px, base - s * 0.9);
+      ctx.lineTo(px + s, base);
+      ctx.lineTo(px + s * 0.35, base);
+      ctx.fill();
+    });
+    hillLayer(ctx, camX * 0.25, H * 0.64 + yOff, W, H, pal.mid, 26, 0.006, 2);
+    // Little palm trees on the dunes.
+    tiles(W, camX, 0.25, 300, (x, id) => {
+      if (hash(id + 11) < 0.55) return;
+      const px = x + hash(id) * 200;
+      const base = H * 0.64 + yOff + Math.sin((px + camX * 0.25) * 0.006 + 2) * 26 + 4;
+      ctx.strokeStyle = "#a07a46";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(px, base);
+      ctx.quadraticCurveTo(px + 8, base - 30, px + 4, base - 58);
+      ctx.stroke();
+      ctx.fillStyle = "#6ba04a";
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + (k - 2) * 0.6 + Math.sin(t + id) * 0.05;
+        ellipse(ctx, px + 4 + Math.cos(a) * 18, base - 58 + Math.sin(a) * 10 + 6, 18, 5);
+      }
+    });
+    hillLayer(ctx, camX * 0.42, H * 0.76 + yOff, W, H, pal.near, 22, 0.009, 6);
+  },
+  ruins(ctx, pal, camX, yOff, W, H, t) {
+    sunAndClouds(ctx, pal, camX, yOff, W, t);
+    hillLayer(ctx, camX * 0.15, H * 0.52 + yOff, W, H, pal.far, 60, 0.005, 1);
+    // Broken columns and arches.
+    tiles(W, camX, 0.3, 140, (x, id) => {
+      const base = H * 0.66 + yOff;
+      const r = hash(id * 1.7);
+      ctx.fillStyle = "#c9b593";
+      if (r < 0.3) return;
+      if (r < 0.55) {
+        ctx.fillRect(x + 20, base - 120, 16, 120);
+        ctx.fillRect(x + 92, base - 120, 16, 120);
+        ctx.beginPath();
+        ctx.arc(x + 64, base - 120, 44, Math.PI, 0);
+        ctx.lineTo(x + 92, base - 120);
+        ctx.arc(x + 64, base - 120, 28, 0, Math.PI, true);
+        ctx.fill();
+      } else {
+        const h = 50 + hash(id + 3) * 90;
+        ctx.fillRect(x + 50, base - h, 20, h);
+        ctx.fillRect(x + 44, base - h - 8, 32, 8);
+      }
+    });
+    hillLayer(ctx, camX * 0.3, H * 0.68 + yOff, W, H, pal.mid, 30, 0.008, 4);
+    hillLayer(ctx, camX * 0.45, H * 0.76 + yOff, W, H, pal.near, 30, 0.011, 9);
+  },
+  castle(ctx, pal, camX, yOff, W, H, t) {
+    // Evening moon and twinkling stars.
+    for (let i = 0; i < 30; i++) {
+      ctx.fillStyle = `rgba(255,255,230,${0.3 + 0.3 * Math.sin(t * 2 + i)})`;
+      circle(ctx, hash(i) * W, hash(i + 40) * H * 0.4 + yOff, 1.4);
+    }
+    ctx.fillStyle = "rgba(255,244,214,0.25)";
+    circle(ctx, W * 0.78, 90 + yOff, 60);
+    ctx.fillStyle = pal.sun ?? "#fff4d6";
+    circle(ctx, W * 0.78, 90 + yOff, 32);
+    hillLayer(ctx, camX * 0.1, H * 0.55 + yOff, W, H, pal.far, 80, 0.004, 1);
+    // Castle silhouettes with waving pennants.
+    tiles(W, camX, 0.22, 520, (x, id) => {
+      if (hash(id) < 0.35) return;
+      const base = H * 0.66 + yOff;
+      const cx = x + 100 + hash(id + 1) * 200;
+      ctx.fillStyle = pal.mid;
+      ctx.fillRect(cx - 90, base - 90, 180, 90);
+      for (const [tx, th] of [
+        [-90, 150],
+        [60, 170],
+        [-15, 210],
+      ] as const) {
+        ctx.fillRect(cx + tx, base - th, 32, th);
+        for (let k = 0; k < 3; k++) ctx.fillRect(cx + tx + k * 12, base - th - 8, 8, 8);
+        ctx.beginPath();
+        ctx.moveTo(cx + tx + 16, base - th - 8);
+        ctx.lineTo(cx + tx + 16, base - th - 36);
+        ctx.stroke();
+        ctx.fillStyle = "#ff5a4f";
+        ctx.beginPath();
+        ctx.moveTo(cx + tx + 16, base - th - 36);
+        ctx.lineTo(cx + tx + 34 + Math.sin(t * 4 + tx) * 3, base - th - 30);
+        ctx.lineTo(cx + tx + 16, base - th - 24);
+        ctx.fill();
+        ctx.fillStyle = pal.mid;
+      }
+      ctx.fillStyle = "rgba(255,210,120,0.6)";
+      ctx.fillRect(cx - 4, base - 160, 8, 12);
+      ctx.fillRect(cx + 70, base - 120, 8, 12);
+    });
+    hillLayer(ctx, camX * 0.45, H * 0.76 + yOff, W, H, pal.near, 26, 0.01, 7);
+  },
+  mountain(ctx, pal, camX, yOff, W, H, t) {
+    sunAndClouds(ctx, pal, camX, yOff, W, t);
+    peaks(ctx, W, camX, 0.1, H * 0.62 + yOff, 280, pal.far, "#ffffff");
+    peaks(ctx, W, camX, 0.22, H * 0.7 + yOff, 200, pal.mid, "#eef6ff");
+    hillLayer(ctx, camX * 0.4, H * 0.76 + yOff, W, H, pal.near, 30, 0.01, 5);
+    ctx.fillStyle = "#3d7448";
+    tiles(W, camX, 0.4, 60, (x, id) => {
+      if (hash(id) < 0.4) return;
+      const base = H * 0.76 + yOff + Math.sin((x + camX * 0.4) * 0.01 + 5) * 30 + 8;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, base);
+      ctx.lineTo(x, base - 44 - hash(id + 1) * 20);
+      ctx.lineTo(x + 12, base);
+      ctx.fill();
+    });
+  },
+  snow(ctx, pal, camX, yOff, W, H, t) {
+    sunAndClouds(ctx, pal, camX, yOff, W, t);
+    peaks(ctx, W, camX, 0.1, H * 0.6 + yOff, 260, "#b7cfe4", "#ffffff");
+    hillLayer(ctx, camX * 0.25, H * 0.66 + yOff, W, H, pal.mid, 40, 0.007, 3);
+    hillLayer(ctx, camX * 0.42, H * 0.76 + yOff, W, H, pal.near, 30, 0.01, 8);
+    // Gentle snowfall.
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let i = 0; i < 50; i++) {
+      const x = (((hash(i) * W * 1.3 + Math.sin(t * 0.8 + i) * 20 - camX * 0.5) % W) + W) % W;
+      const y = (((hash(i + 9) * H + t * (30 + hash(i + 3) * 30)) % H) + H) % H;
+      circle(ctx, x, y, 1.5 + hash(i + 5) * 2);
+    }
+  },
+  factory(ctx, pal, camX, yOff, W, H, t) {
+    sunAndClouds(ctx, pal, camX, yOff, W, t);
+    // Chimneys with drifting smoke.
+    tiles(W, camX, 0.14, 260, (x, id) => {
+      const base = H * 0.62 + yOff;
+      const cx = x + hash(id) * 120;
+      const h = 140 + hash(id + 1) * 120;
+      ctx.fillStyle = pal.far;
+      ctx.fillRect(cx, base - h, 34, h);
+      ctx.fillRect(cx - 4, base - h, 42, 10);
+      ctx.fillRect(cx - 80, base - 70, 200, 70);
+      for (let k = 0; k < 4; k++) {
+        const p = (t * 0.25 + k / 4 + hash(id)) % 1;
+        ctx.fillStyle = `rgba(220,215,210,${0.45 * (1 - p)})`;
+        circle(ctx, cx + 17 + p * 40, base - h - 10 - p * 120, 12 + p * 26);
+      }
+    });
+    // Big turning gears.
+    tiles(W, camX, 0.3, 300, (x, id) => {
+      if (hash(id + 4) < 0.4) return;
+      const r = 40 + hash(id) * 30;
+      drawGearShape(ctx, x + 150, H * 0.7 + yOff, r, t * (id % 2 ? 0.4 : -0.4), pal.mid);
+    });
+    hillLayer(ctx, camX * 0.45, H * 0.78 + yOff, W, H, pal.near, 8, 0.01, 2);
+    // Pipes along the bottom.
+    ctx.fillStyle = "#5f6270";
+    ctx.fillRect(0, H * 0.8 + yOff, W, 14);
+    tiles(W, camX, 0.45, 180, (x) => ctx.fillRect(x, H * 0.8 + yOff - 4, 14, 22));
+  },
+  temple(ctx, pal, camX, yOff, W, H, t) {
+    // Glowing golden glyphs in the dark.
+    for (let i = 0; i < 36; i++) {
+      const x = ((((i * 173 - camX * 0.2) % (W + 200)) + W + 200) % (W + 200)) - 100;
+      const y = hash(i) * H * 0.8 + yOff;
+      ctx.fillStyle = `rgba(255,200,90,${0.25 + 0.25 * Math.sin(t * 1.4 + i)})`;
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+    }
+    // Rows of great pillars.
+    for (const [par, col, wdt] of [
+      [0.2, pal.far, 46],
+      [0.38, pal.mid, 60],
+    ] as const) {
+      tiles(W, camX, par, 220, (x, id) => {
+        if (par > 0.3 && hash(id) < 0.4) return;
+        ctx.fillStyle = col;
+        ctx.fillRect(x + 40, 0, wdt, H);
+        ctx.fillRect(x + 32, H * 0.18 + yOff, wdt + 16, 16);
+        ctx.fillRect(x + 32, H * 0.8 + yOff, wdt + 16, 16);
+        ctx.fillStyle = "rgba(255,200,90,0.08)";
+        ctx.fillRect(x + 44, 0, 6, H);
+      });
+    }
+    hillLayer(ctx, camX * 0.45, H * 0.8 + yOff, W, H, pal.near, 10, 0.01, 3);
+  },
+};
+
+function drawGearShape(ctx: Ctx, x: number, y: number, r: number, rot: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  const teeth = 10;
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = rot + (i * Math.PI) / teeth;
+    const rr = i % 2 === 0 ? r : r * 0.8;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    ctx.lineTo(x + Math.cos(a + Math.PI / teeth / 1.5) * rr, y + Math.sin(a + Math.PI / teeth / 1.5) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  circle(ctx, x, y, r * 0.3);
 }
 
 function hillLayer(
@@ -1459,21 +1815,135 @@ function drawDeco(ctx: Ctx, d: DecoDef, t: number, theme: Theme) {
       }
       break;
     }
+    case "cactus": {
+      ctx.fillStyle = pk(["#5fa350", "#6bb35a", "#529447"], c);
+      roundRect(ctx, x - 7 * s, y - 52 * s, 14 * s, 54 * s, 7 * s);
+      ctx.fill();
+      roundRect(ctx, x - 20 * s, y - 38 * s, 8 * s, 20 * s, 4 * s);
+      ctx.fill();
+      roundRect(ctx, x - 20 * s, y - 24 * s, 16 * s, 7 * s, 3 * s);
+      ctx.fill();
+      roundRect(ctx, x + 12 * s, y - 44 * s, 8 * s, 22 * s, 4 * s);
+      ctx.fill();
+      roundRect(ctx, x + 4 * s, y - 28 * s, 16 * s, 7 * s, 3 * s);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.25)";
+      ctx.fillRect(x - 3 * s, y - 48 * s, 2, 44 * s);
+      if (c % 2 === 0) {
+        ctx.fillStyle = "#ff7aa8";
+        circle(ctx, x, y - 54 * s, 4 * s);
+      }
+      break;
+    }
+    case "pillar": {
+      const h = (50 + (c % 3) * 22) * s;
+      ctx.fillStyle = theme === "temple" ? "#b08a55" : "#d8c6a2";
+      ctx.fillRect(x - 10 * s, y - h, 20 * s, h);
+      ctx.fillRect(x - 14 * s, y - 6 * s, 28 * s, 6 * s);
+      ctx.fillStyle = "rgba(0,0,0,0.15)";
+      ctx.fillRect(x - 4 * s, y - h, 3 * s, h);
+      ctx.fillRect(x + 4 * s, y - h, 3 * s, h);
+      // Broken top
+      ctx.fillStyle = theme === "temple" ? "#b08a55" : "#d8c6a2";
+      ctx.beginPath();
+      ctx.moveTo(x - 10 * s, y - h);
+      ctx.lineTo(x - 4 * s, y - h - 8 * s);
+      ctx.lineTo(x + 2 * s, y - h - 2 * s);
+      ctx.lineTo(x + 10 * s, y - h - 10 * s);
+      ctx.lineTo(x + 10 * s, y - h);
+      ctx.fill();
+      break;
+    }
+    case "torch": {
+      ctx.fillStyle = "#6b4520";
+      ctx.fillRect(x - 3, y - 40 * s, 6, 40 * s);
+      ctx.fillStyle = "#4a4756";
+      ctx.fillRect(x - 7, y - 44 * s, 14, 6);
+      const f = Math.sin(t * 14 + x) * 2;
+      const g = ctx.createRadialGradient(x, y - 54 * s, 2, x, y - 54 * s, 40);
+      g.addColorStop(0, "rgba(255,190,90,0.45)");
+      g.addColorStop(1, "rgba(255,190,90,0)");
+      ctx.fillStyle = g;
+      circle(ctx, x, y - 54 * s, 40);
+      ctx.fillStyle = "#ff8a2a";
+      ellipse(ctx, x, y - 52 * s, 7, 11 + f);
+      ctx.fillStyle = "#ffe27a";
+      ellipse(ctx, x, y - 50 * s, 3.5, 6 + f * 0.5);
+      break;
+    }
+    case "gear": {
+      drawGearShape(ctx, x, y - 22 * s, 24 * s, t * (c % 2 ? 1 : -1), "#8a8f99");
+      ctx.fillStyle = "#c9cfd6";
+      circle(ctx, x, y - 22 * s, 5 * s);
+      break;
+    }
+    case "barrel": {
+      ctx.fillStyle = pk(["#c0703a", "#4f8fc0", "#c94a3d"], c);
+      roundRect(ctx, x - 14 * s, y - 36 * s, 28 * s, 36 * s, 6 * s);
+      ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(x - 14 * s, y - 30 * s, 28 * s, 3 * s);
+      ctx.fillRect(x - 14 * s, y - 9 * s, 28 * s, 3 * s);
+      ctx.fillStyle = "rgba(255,255,255,0.25)";
+      ctx.fillRect(x - 8 * s, y - 34 * s, 4 * s, 32 * s);
+      break;
+    }
+    case "urn": {
+      ctx.fillStyle = pk(["#c9783f", "#b8653a", "#d48b4c"], c);
+      ctx.beginPath();
+      ctx.ellipse(x, y - 14 * s, 13 * s, 14 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - 6 * s, y - 32 * s, 12 * s, 8 * s);
+      ctx.fillRect(x - 9 * s, y - 34 * s, 18 * s, 4 * s);
+      ctx.fillStyle = "#3b2a14";
+      ctx.fillRect(x - 12 * s, y - 16 * s, 24 * s, 3 * s);
+      break;
+    }
+    case "snowpine": {
+      ctx.fillStyle = "#7a4f2c";
+      ctx.fillRect(x - 5 * s, y - 24 * s, 10 * s, 26 * s);
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = pk(["#2f6d55", "#357a5d", "#2a6450"], c);
+        ctx.beginPath();
+        ctx.moveTo(x - (34 - i * 7) * s, y - (20 + i * 30) * s);
+        ctx.lineTo(x, y - (70 + i * 30) * s);
+        ctx.lineTo(x + (34 - i * 7) * s, y - (20 + i * 30) * s);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(x - (16 - i * 3) * s, y - (48 + i * 30) * s);
+        ctx.lineTo(x, y - (70 + i * 30) * s);
+        ctx.lineTo(x + (16 - i * 3) * s, y - (48 + i * 30) * s);
+        ctx.fill();
+      }
+      break;
+    }
   }
 }
 
-function drawButterflies(ctx: Ctx, theme: Theme, camX: number, W: number, t: number) {
-  if (theme === "cave") {
+function drawButterflies(
+  ctx: Ctx,
+  theme: Theme,
+  camX: number,
+  W: number,
+  t: number,
+  groundY: number,
+) {
+  if (theme === "cave" || theme === "temple") {
     // Fireflies instead
     for (let i = 0; i < 10; i++) {
       const ax = Math.floor(camX / 500) * 500 + i * 160;
       const x = ax + Math.sin(t * 0.7 + i * 2) * 60;
-      const y = 600 + Math.sin(t * 0.9 + i) * 80 - (i % 3) * 60;
-      ctx.fillStyle = `rgba(200,255,160,${0.4 + 0.4 * Math.sin(t * 3 + i)})`;
+      const y = groundY - 160 + Math.sin(t * 0.9 + i) * 80 - (i % 3) * 60;
+      ctx.fillStyle =
+        theme === "cave"
+          ? `rgba(200,255,160,${0.4 + 0.4 * Math.sin(t * 3 + i)})`
+          : `rgba(255,210,120,${0.4 + 0.4 * Math.sin(t * 3 + i)})`;
       circle(ctx, x, y, 2.5);
     }
     return;
   }
+  if (theme === "desert" || theme === "factory" || theme === "castle" || theme === "snow") return;
   const cols = ["#ffd23f", "#ff8fd1", "#7cc8ff", "#ffffff"];
   for (let i = 0; i < 6; i++) {
     const ax = Math.floor(camX / 400) * 400 + i * (W / 5 + 40);

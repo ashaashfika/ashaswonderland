@@ -382,7 +382,7 @@ export function GamePlay({
           <LeaderboardSubmit result={result} />
           {result.final && (
             <p className="mb-4 text-center text-sm text-muted-foreground">
-              All five lands are bouncing with joy. Replay levels to find every hidden egg and star!
+              All twenty lands are bouncing with joy. Replay levels to find every hidden egg, star and secret room!
             </p>
           )}
           <div className="flex flex-col gap-3">
