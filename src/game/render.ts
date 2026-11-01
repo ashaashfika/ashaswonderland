@@ -205,7 +205,7 @@ export function render(e: Engine) {
   }
   for (const en of e.enemies) if (vis(en.x - 40, 80)) drawEnemy(ctx, en, t);
 
-  drawButterflies(ctx, l.theme, e.cam.x, W, t);
+  drawButterflies(ctx, l.theme, e.cam.x, W, t, l.start.y);
 
   // Trail + player
   const p = e.player;
