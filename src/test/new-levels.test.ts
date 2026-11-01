@@ -242,4 +242,97 @@ describe("new obstacles in the running game", () => {
     step(0.4);
     expect(crate.broken).toBe(true);
   });
+
+  /** Where the ball rests after a scripted run (null while airborne or dead). */
+  function settle(e: Engine) {
+    return e.player.onGround && e.player.dead <= 0 ? { x: e.player.x, top: e.player.y + R } : null;
+  }
+
+  it("level 6: the spring lifts the ball onto the high ledge egg", () => {
+    const { e, step } = makeEngine(L(6));
+    place(e, 2540, 760);
+    e.input.right = true;
+    step(0.5);
+    e.input.right = false;
+    step(1.5);
+    const idx = L(6).eggs.findIndex((g) => g.x === 2740);
+    expect(e.eggsTaken[idx]).toBe(true);
+  });
+
+  it("level 10: the tunnel spring throws the ball back up to the surface", () => {
+    const { e, step } = makeEngine(L(10));
+    place(e, 1950, 760 + 160);
+    e.input.right = true;
+    step(0.3);
+    step(1.5);
+    e.input.right = false;
+    step(1);
+    const s = settle(e);
+    expect(s?.top).toBeCloseTo(760, 0);
+    expect(s!.x).toBeGreaterThan(2100);
+  });
+
+  it("level 11: the big spring reaches the high mountain ledge", () => {
+    const G = 1560;
+    const { e, step } = makeEngine(L(11));
+    place(e, 2890, G - 640);
+    e.input.right = true;
+    step(0.7);
+    e.input.right = false;
+    step(1.5);
+    expect(settle(e)?.top).toBeCloseTo(G - 1100, 0);
+  });
+
+  it("level 13: slamming the cracked rampart floor reaches the cellar button and springs back out", () => {
+    const { e, step } = makeEngine(L(13));
+    place(e, 3250, 760 - 420);
+    step(0.8);
+    expect(e.breakables.find((b) => b.def.x === 3200)!.broken).toBe(true);
+    expect(e.buttonsOn[1]).toBe(true);
+    e.input.right = true;
+    step(0.6);
+    step(1);
+    e.input.right = false;
+    step(1);
+    const s = settle(e);
+    expect(s?.top).toBeCloseTo(760 - 200, 0);
+    expect(s!.x).toBeGreaterThan(3320);
+  });
+
+  it("level 16: the Stone Ball can climb out of the frozen pool", () => {
+    const { e, step } = makeEngine(L(16));
+    place(e, 4250, 760 + 200);
+    e.player.form = "stone";
+    e.input.right = true;
+    for (let i = 0; i < 12; i++) {
+      e.tap("jump");
+      e.input.jump = true;
+      step(0.25);
+      e.input.jump = false;
+      step(0.25);
+    }
+    const s = settle(e);
+    expect(s?.top).toBeCloseTo(760, 0);
+    expect(s!.x).toBeGreaterThan(4400);
+  });
+
+  it("levels 19 and 20: vault springs lead back out", () => {
+    const a = makeEngine(L(19));
+    place(a.e, 1800, 760 + 200);
+    a.e.input.right = true;
+    a.step(1.2);
+    a.e.input.right = false;
+    a.step(1.5);
+    expect(settle(a.e)?.top).toBeCloseTo(760, 0);
+
+    const b = makeEngine(L(20));
+    place(b.e, 5470, 500);
+    b.e.input.right = true;
+    b.step(0.4);
+    b.step(0.6);
+    b.e.input.right = false;
+    b.step(1.2);
+    expect(settle(b.e)?.top).toBeCloseTo(300, 0);
+  });
 });
+
