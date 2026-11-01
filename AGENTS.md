@@ -12,7 +12,7 @@
 ## Project rules
 - Bouncy Ball lives in `src/game/` as plain TypeScript (engine, renderer, levels, audio, rules) with no React imports; React in `src/components/game/` only handles menus, HUD and touch controls. Why: keeps the 60fps canvas loop free of React re-renders.
 - Pure game rules (lives, egg requirement, unlocking, transformations) live in `src/game/rules.ts` and are covered by `src/test/game-rules.test.ts`. Why: rules stay testable without a canvas.
-- Levels are data built with the `LevelBuilder` in `src/game/levels.ts`; add new levels there and append to `LEVELS`. Why: one place to extend content.
+- Levels are data built with the `LevelBuilder` in `src/game/levels.ts`; add new levels there and append to `LEVELS`. Only the last level is built with `build(true)` (finale). Obstacles beyond the originals (cracked `breakables`, fake-wall `secrets`, `gates` + `buttons`, `rockfalls`, `belt` floors) are optional level data the engine handles generically, and every level from 6 on must pass `src/test/new-levels.test.ts` (support, buried items, spring/exit simulations). Why: one place to extend content, and layouts stay provably playable.
 - All audio is synthesized with the Web Audio API in `src/game/audio.ts`, unlocked on the first user gesture. Why: no paid or licensed audio files, and mobile autoplay rules.
 - Characters and creatures must never be drawn with faces; canvas art colours live in `src/game/render.ts`, UI colours in `src/styles.css` tokens.
 - Bouncy Ball progress and settings are stored in localStorage (`src/game/storage.ts`).
