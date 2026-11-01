@@ -252,7 +252,7 @@ describe("new obstacles in the running game", () => {
     const { e, step } = makeEngine(L(6));
     place(e, 2540, 760);
     e.input.right = true;
-    step(0.5);
+    step(1.1);
     e.input.right = false;
     step(1.5);
     const idx = L(6).eggs.findIndex((g) => g.x === 2740);
