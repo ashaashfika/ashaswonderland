@@ -679,6 +679,11 @@ export class Engine {
     this.burst(r.x, r.y, 14, "#9c8f80", "shard", 220);
   }
 
+  /** A cracked block that was already smashed (possibly earlier this frame). */
+  private smashed(b: Box) {
+    return b.brk !== undefined && !!this.breakables[b.brk]?.broken;
+  }
+
   /** Try to smash a cracked block the ball just ran into. Returns true when it broke. */
   private trySmash(b: Box, hit: "side" | "top" | "bottom", speed: number) {
     if (b.brk === undefined) return false;
@@ -835,7 +840,7 @@ export class Engine {
     p.x += p.vx * dt;
     for (const b of solids) {
       if (b.oneWay) continue;
-      if (!overlap(p, b)) continue;
+      if (!overlap(p, b) || this.smashed(b)) continue;
       // Rolling fast into a cracked block smashes straight through it.
       if (b.brk !== undefined && this.trySmash(b, "side", Math.abs(p.vx))) {
         p.vx *= 0.75;
@@ -872,7 +877,7 @@ export class Engine {
     const wasGround = p.onGround;
     p.onGround = false;
     for (const b of solids) {
-      if (!overlap(p, b)) continue;
+      if (!overlap(p, b) || this.smashed(b)) continue;
       if (b.oneWay) {
         if (p.vy < 0 || prevBottom > b.prevY + 2 + Math.max(0, b.dy) + 0.5) continue;
       }

@@ -205,7 +205,7 @@ export function render(e: Engine) {
   }
   for (const en of e.enemies) if (vis(en.x - 40, 80)) drawEnemy(ctx, en, t);
 
-  drawButterflies(ctx, l.theme, e.cam.x, W, t);
+  drawButterflies(ctx, l.theme, e.cam.x, W, t, l.start.y);
 
   // Trail + player
   const p = e.player;
@@ -874,7 +874,7 @@ function drawBuilt(
   ctx.fillStyle = st.body;
   roundRect(ctx, b.x, b.y, b.w, b.h, kind === "metal" ? 4 : 8);
   ctx.fill();
-  const hh = Math.min(b.h, 420);
+  const hh = Math.min(b.h, 800);
   ctx.save();
   roundRect(ctx, b.x, b.y, b.w, hh, 8);
   ctx.clip();
