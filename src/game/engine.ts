@@ -679,6 +679,11 @@ export class Engine {
     this.burst(r.x, r.y, 14, "#9c8f80", "shard", 220);
   }
 
+  /** A cracked block that was already smashed (possibly earlier this frame). */
+  private smashed(b: Box) {
+    return b.brk !== undefined && !!this.breakables[b.brk]?.broken;
+  }
+
   /** Try to smash a cracked block the ball just ran into. Returns true when it broke. */
   private trySmash(b: Box, hit: "side" | "top" | "bottom", speed: number) {
     if (b.brk === undefined) return false;
