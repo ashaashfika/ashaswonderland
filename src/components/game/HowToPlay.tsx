@@ -27,6 +27,18 @@ const TIPS: { title: string; text: string }[] = [
     title: "Change form",
     text: "Stand next to a glowing station and press the ✦ button (or E). Stone Ball sinks safely through deep water. Balloon floats up while you hold jump.",
   },
+  {
+    title: "Smash cracks",
+    text: "Roll fast into cracked blocks, land hard on cracked floors or bump them from below. Eggs hide inside! Iron-cornered blocks need the Stone Ball.",
+  },
+  {
+    title: "Secrets & buttons",
+    text: "Some walls and floors are fake – roll into them to find secret rooms. Roll over a button to open its gate.",
+  },
+  {
+    title: "Rocks & belts",
+    text: "Wobbling rocks drop when you pass underneath – keep rolling! Conveyor belts push you along.",
+  },
   { title: "Pause", text: "Tap the pause button, or press Esc / P on a keyboard." },
 ];
 
