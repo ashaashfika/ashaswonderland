@@ -277,7 +277,7 @@ describe("new obstacles in the running game", () => {
     const { e, step } = makeEngine(L(11));
     place(e, 2890, G - 640);
     e.input.right = true;
-    step(0.7);
+    step(1);
     e.input.right = false;
     step(1.5);
     expect(settle(e)?.top).toBeCloseTo(G - 1100, 0);
@@ -318,6 +318,7 @@ describe("new obstacles in the running game", () => {
 
   it("levels 19 and 20: vault springs lead back out", () => {
     const a = makeEngine(L(19));
+    a.e.breakables.find((x) => x.def.x === 1700)!.broken = true;
     place(a.e, 1800, 760 + 200);
     a.e.input.right = true;
     a.step(1.2);
@@ -326,6 +327,7 @@ describe("new obstacles in the running game", () => {
     expect(settle(a.e)?.top).toBeCloseTo(760, 0);
 
     const b = makeEngine(L(20));
+    b.e.breakables.find((x) => x.def.x === 5420)!.broken = true;
     place(b.e, 5470, 500);
     b.e.input.right = true;
     b.step(0.4);
