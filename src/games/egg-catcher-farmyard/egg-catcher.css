@@ -1,0 +1,102 @@
+/*
+ * Egg Catcher Farmyard styles, copied from the original project.
+ * Its colours are scoped to `.ecf` (the game's wrapper) and its own classes and
+ * animations carry an `ecf-` prefix, so the website and other games keep theirs.
+ * Imported once from src/styles.css.
+ */
+
+@theme inline {
+  --color-sun: var(--sun);
+  --color-barn: var(--barn);
+  --color-wood: var(--wood);
+}
+
+.ecf {
+  --radius: 1.25rem;
+  --background: oklch(0.96 0.03 90);
+  --foreground: oklch(0.3 0.06 50);
+  --card: oklch(0.98 0.03 90);
+  --card-foreground: oklch(0.3 0.06 50);
+  --popover: oklch(0.98 0.03 90);
+  --popover-foreground: oklch(0.3 0.06 50);
+  --primary: oklch(0.6 0.19 35);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --secondary: oklch(0.88 0.12 90);
+  --secondary-foreground: oklch(0.3 0.06 50);
+  --muted: oklch(0.92 0.04 85);
+  --muted-foreground: oklch(0.5 0.05 55);
+  --accent: oklch(0.72 0.17 140);
+  --accent-foreground: oklch(0.99 0.01 90);
+  --destructive: oklch(0.58 0.22 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.55 0.09 55);
+  --input: oklch(0.85 0.05 80);
+  --ring: oklch(0.7 0.15 70);
+  --sun: oklch(0.85 0.17 85);
+  --barn: oklch(0.5 0.17 30);
+  --wood: oklch(0.45 0.08 55);
+
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Nunito", system-ui, sans-serif;
+  /* The original page loaded Nunito 500 as its lightest weight. */
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+@layer base {
+  .ecf * {
+    border-color: var(--border);
+  }
+}
+
+@layer components {
+  .ecf .font-display,
+  .ecf-game-title,
+  .ecf-btn-game,
+  .ecf-hud-chip {
+    font-family: "Fredoka", system-ui, sans-serif;
+  }
+  .ecf-game-stage { background: radial-gradient(circle at 50% 30%, var(--secondary), var(--accent)); }
+  .ecf-game-panel {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 4px solid var(--wood);
+    border-radius: 1.75rem;
+    box-shadow: 0 8px 0 var(--wood), 0 18px 40px -10px color-mix(in oklab, var(--foreground) 50%, transparent);
+  }
+  .ecf-game-title {
+    color: var(--sun);
+    -webkit-text-stroke: 2px var(--barn);
+    paint-order: stroke fill;
+    text-shadow: 0 4px 0 var(--barn);
+  }
+  .ecf-btn-game {
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 0.8rem 1.6rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 5px 0 var(--barn);
+    transition: transform .1s, box-shadow .1s;
+  }
+  .ecf-btn-game:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--barn); }
+  .ecf-btn-game-alt { background: var(--accent); color: var(--accent-foreground); box-shadow: 0 5px 0 color-mix(in oklab, var(--accent) 60%, black); }
+  .ecf-btn-game-ghost { background: var(--secondary); color: var(--secondary-foreground); box-shadow: 0 5px 0 var(--wood); }
+  .ecf-hud-chip {
+    background: color-mix(in oklab, var(--card) 88%, transparent);
+    border: 3px solid var(--wood);
+    border-radius: 999px;
+    color: var(--foreground);
+    box-shadow: 0 3px 0 var(--wood);
+  }
+  .ecf-icon-btn { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; }
+  .ecf-game-range { accent-color: var(--primary); width: 100%; }
+  .ecf-overlay-in { animation: ecf-overlay-in .35s cubic-bezier(.2,1.4,.4,1) both; }
+  .ecf-fade-in { animation: ecf-fade-in .3s ease both; }
+  .ecf-hand-swipe { animation: ecf-hand-swipe 1.6s ease-in-out infinite; }
+  .ecf-bob { animation: ecf-bob 2s ease-in-out infinite; }
+}
+@keyframes ecf-overlay-in { from { opacity: 0; transform: scale(.85) translateY(20px); } }
+@keyframes ecf-fade-in { from { opacity: 0; } }
+@keyframes ecf-hand-swipe { 0%,100% { transform: translateX(-60px); } 50% { transform: translateX(60px); } }
+@keyframes ecf-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }

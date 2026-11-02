@@ -31,6 +31,22 @@ describe("game list", () => {
     expect(g?.kind).toBe("component");
   });
 
+  it("includes Egg Catcher Farmyard and Gnome Garden Breakout from their own code", () => {
+    expect(getGame("egg-catcher-farmyard")?.title).toBe("Egg Catcher Farmyard");
+    expect(getGame("egg-catcher-farmyard")?.kind).toBe("component");
+    expect(getGame("gnome-garden-breakout")?.title).toBe("Gnome Garden Breakout");
+    expect(getGame("gnome-garden-breakout")?.kind).toBe("component");
+  });
+
+  it("keeps the earlier games first, in their original order", () => {
+    expect(GAMES.map((g) => g.id)).toEqual([
+      "bouncy-ball",
+      "river-crossing",
+      "egg-catcher-farmyard",
+      "gnome-garden-breakout",
+    ]);
+  });
+
   it("unknown games are not found", () => {
     expect(getGame("not-a-real-game")).toBeUndefined();
   });
@@ -46,7 +62,8 @@ describe("website pages", () => {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
   it("has a Games page and a play page per game", () => {
     expect(router.matchRoutes("/games").at(-1)?.routeId).toBe("/games/");
-    expect(router.matchRoutes("/games/bouncy-ball").at(-1)?.routeId).toBe("/games/$gameId");
-    expect(router.matchRoutes("/games/river-crossing").at(-1)?.routeId).toBe("/games/$gameId");
+    for (const g of GAMES) {
+      expect(router.matchRoutes(`/games/${g.id}`).at(-1)?.routeId).toBe("/games/$gameId");
+    }
   });
 });

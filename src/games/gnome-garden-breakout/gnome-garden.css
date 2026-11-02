@@ -1,0 +1,96 @@
+/*
+ * Gnome Garden Breakout styles, copied from the original project.
+ * Its colours are scoped to `.ggb` (the game's wrapper) and its own classes and
+ * animations carry a `ggb-` prefix, so the website and other games keep theirs.
+ * Imported once from src/styles.css.
+ */
+
+@theme inline {
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+}
+
+.ggb {
+  --radius: 1rem;
+  --background: oklch(0.17 0.05 250);
+  --foreground: oklch(0.98 0.01 250);
+  --card: oklch(0.23 0.06 255 / 0.85);
+  --card-foreground: oklch(0.98 0.01 250);
+  --popover: oklch(0.23 0.06 255);
+  --popover-foreground: oklch(0.98 0.01 250);
+  --primary: oklch(0.68 0.25 355);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.82 0.15 200);
+  --secondary-foreground: oklch(0.2 0.05 250);
+  --muted: oklch(0.3 0.05 255);
+  --muted-foreground: oklch(0.78 0.04 250);
+  --accent: oklch(0.86 0.2 135);
+  --accent-foreground: oklch(0.2 0.05 250);
+  --gold: oklch(0.88 0.17 90);
+  --gold-foreground: oklch(0.25 0.06 60);
+  --good: oklch(0.8 0.18 155);
+  --bad: oklch(0.65 0.23 15);
+  --destructive: oklch(0.62 0.24 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.82 0.15 200);
+  --shadow-candy: 0 6px 0 oklch(0.45 0.2 355), 0 10px 24px oklch(0.68 0.25 355 / 0.45);
+  --shadow-candy-cyan: 0 6px 0 oklch(0.55 0.12 210), 0 10px 24px oklch(0.82 0.15 200 / 0.4);
+  --gradient-title: linear-gradient(180deg, oklch(0.95 0.15 95), oklch(0.8 0.2 60) 55%, oklch(0.68 0.25 355));
+
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Nunito", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@layer base {
+  .ggb * {
+    border-color: var(--border);
+  }
+}
+
+@layer components {
+  .ggb .font-display,
+  .ggb-candy-btn,
+  .ggb-candy-btn-alt,
+  .ggb-title-text {
+    font-family: "Fredoka", system-ui, sans-serif;
+  }
+  .ggb-candy-btn {
+    background: linear-gradient(180deg, oklch(0.78 0.22 355), var(--primary));
+    color: var(--primary-foreground);
+    box-shadow: var(--shadow-candy);
+    border-radius: 9999px;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .ggb-candy-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 oklch(0.45 0.2 355); }
+  .ggb-candy-btn-alt {
+    background: linear-gradient(180deg, oklch(0.9 0.12 200), var(--secondary));
+    color: var(--secondary-foreground);
+    box-shadow: var(--shadow-candy-cyan);
+    border-radius: 9999px;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .ggb-candy-btn-alt:active { transform: translateY(4px); box-shadow: 0 2px 0 oklch(0.55 0.12 210); }
+  .ggb-title-text {
+    background: var(--gradient-title);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 0 oklch(0.3 0.12 330)) drop-shadow(0 0 18px oklch(0.68 0.25 355 / 0.6));
+  }
+  .ggb-glass-panel {
+    background: var(--card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+  }
+  .ggb-animate-bob { animation: ggb-bob 3s ease-in-out infinite; }
+}
+
+@keyframes ggb-bob { 0%,100% { transform: translateY(0) rotate(-2deg) } 50% { transform: translateY(-8px) rotate(2deg) } }

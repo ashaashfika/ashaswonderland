@@ -1,6 +1,8 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import bouncyBallThumb from "@/assets/games/bouncy-ball-thumb.jpg";
 import riverCrossingThumb from "@/assets/games/river-crossing-thumb.jpg";
+import eggCatcherThumb from "@/assets/games/egg-catcher-farmyard-thumb.jpg";
+import gnomeGardenThumb from "@/assets/games/gnome-garden-breakout-thumb.jpg";
 import type { ComponentGame, GameEntry, GameHostProps } from "./types";
 
 /**
@@ -34,6 +36,32 @@ export const GAMES: GameEntry[] = [
     controls: "Tap characters to board the boat, then press Cross River",
     orientation: "portrait",
     load: () => import("./river-crossing"),
+  },
+  {
+    kind: "component",
+    id: "egg-catcher-farmyard",
+    title: "Egg Catcher Farmyard",
+    tagline: "Catch the eggs, dodge the droppings!",
+    description:
+      "Five busy hens are laying eggs on the farm. Swipe your basket to catch farm-fresh, silver and golden eggs, dodge the droppings, and see how long you can keep going.",
+    thumbnail: eggCatcherThumb,
+    tags: ["Arcade", "Endless", "All ages"],
+    controls: "Drag left and right on phones · mouse or arrow keys on computers",
+    orientation: "portrait",
+    load: () => import("./egg-catcher-farmyard"),
+  },
+  {
+    kind: "component",
+    id: "gnome-garden-breakout",
+    title: "Gnome Garden Breakout",
+    tagline: "Bounce the gnomes, break the bricks",
+    description:
+      "A colourful brick-breaker in a glowing gnome garden. Smash through 60 levels across 15 worlds, catch power-ups and coins, dodge flowerpots, and try Endless and Time Challenge modes.",
+    thumbnail: gnomeGardenThumb,
+    tags: ["Brick-breaker", "60 levels", "All ages"],
+    controls: "Drag to move the paddle, tap to launch · mouse or keyboard on computers",
+    orientation: "portrait",
+    load: () => import("./gnome-garden-breakout"),
   },
 ];
 
