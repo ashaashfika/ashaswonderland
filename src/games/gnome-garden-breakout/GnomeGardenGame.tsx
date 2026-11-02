@@ -9,7 +9,8 @@ import { unlockAudio, setVolumes } from "./game/audio";
 
 type Screen = "menu" | "levels" | "modes" | "guide" | "settings" | "credits" | "game";
 
-function App() {
+/** The original Gnome Smash! app (was the "/" page). `onExit` returns to Asha's Wonderland. */
+export function GnomeGardenGame({ onExit }: { onExit: () => void }) {
   const [save, setSave] = useState<Save>(DEFAULT_SAVE);
   const [screen, setScreen] = useState<Screen>("menu");
   const [run, setRun] = useState<{ mode: Mode; level: number; key: number } | null>(null);
@@ -40,6 +41,10 @@ function App() {
           <img src={menuBg} alt="" width={768} height={1344} className="absolute inset-0 h-full w-full object-cover opacity-70" />
           <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/30 to-background/90" />
           <div className="relative z-10 mx-auto flex h-full w-full max-w-md flex-col px-5 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))]">
+            {/* Asha's Wonderland: way back to the games list */}
+            {screen === "menu" && (
+              <button onClick={onExit} className="ggb-candy-btn-alt absolute left-5 top-[max(1.5rem,env(safe-area-inset-top))] h-11 w-11 text-xl" aria-label="Back to Asha's Wonderland">‹</button>
+            )}
             {screen === "menu" && <Menu save={save} go={setScreen} start={start} />}
             {screen === "levels" && <Levels save={save} back={() => setScreen("menu")} start={(l) => start("classic", l)} />}
             {screen === "modes" && <Modes back={() => setScreen("menu")} start={start} />}

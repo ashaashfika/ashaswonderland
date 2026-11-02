@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Settings, Volume2, VolumeX, Heart, Play, RotateCcw, Home, Hand } from "lucide-react";
+import { Pause, Settings, Volume2, VolumeX, Heart, Play, RotateCcw, Home, Hand, ArrowLeft } from "lucide-react";
 import bg from "./assets/farm-bg.jpg";
 import { GameEngine, type Hud } from "./game/engine";
 import { audio } from "./game/audio";
@@ -41,7 +41,8 @@ function EggIcon({ kind, size = 34 }: { kind: "normal" | "silver" | "golden" | "
   );
 }
 
-function Game() {
+/** The original Egg Catcher screen (was the "/" page). `onExit` returns to Asha's Wonderland. */
+export function EggCatcherGame({ onExit }: { onExit: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [screen, setScreen] = useState<Screen>("menu");
@@ -210,6 +211,13 @@ function Game() {
         {/* Menu */}
         {screen === "menu" && (
           <div className="absolute inset-0 flex flex-col items-center justify-end p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ecf-fade-in">
+            {/* Asha's Wonderland: way back to the games list */}
+            <button
+              className="ecf-hud-chip absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-1 px-3 py-1 text-sm font-bold"
+              onClick={() => { audio.button(); onExit(); }}
+            >
+              <ArrowLeft size={16} /> Wonderland
+            </button>
             <div className="ecf-game-panel ecf-overlay-in w-full max-w-sm p-5 text-center">
               <h1 className="ecf-game-title text-4xl font-bold leading-none">Egg Catcher</h1>
               <p className="mt-1 font-display text-lg font-semibold text-barn">Farmyard Challenge</p>
