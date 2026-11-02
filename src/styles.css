@@ -3,6 +3,9 @@
 @import "tw-animate-css";
 /* River Crossing Quest: its own colours (scoped to .rcq), textures and animations. */
 @import "./games/river-crossing/river.css";
+/* Egg Catcher Farmyard and Gnome Garden Breakout: their own colours (scoped to .ecf / .ggb). */
+@import "./games/egg-catcher-farmyard/egg-catcher.css";
+@import "./games/gnome-garden-breakout/gnome-garden.css";
 
 @custom-variant dark (&:is(.dark *));
 /* Phones held sideways: very little height to work with. */

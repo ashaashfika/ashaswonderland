@@ -43,8 +43,10 @@
   font-weight: 500;
   -webkit-tap-highlight-color: transparent;
 }
-.ecf * {
-  border-color: var(--border);
+@layer base {
+  .ecf * {
+    border-color: var(--border);
+  }
 }
 
 @layer components {

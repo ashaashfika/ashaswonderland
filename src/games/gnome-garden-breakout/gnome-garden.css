@@ -48,8 +48,10 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.ggb * {
-  border-color: var(--border);
+@layer base {
+  .ggb * {
+    border-color: var(--border);
+  }
 }
 
 @layer components {
