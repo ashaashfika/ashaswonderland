@@ -74,10 +74,53 @@ const submitSchema = z.object({
     .max(50),
 });
 
-export interface SubmitOutcome {
+export type SubmitOutcome =
+  | {
+      ok: true;
+      playerId: string;
+      nickname: string;
+      ranks: { levelId: number; best: number; rank: number }[];
+    }
+  | { ok: false; reason: "taken" | "invalid"; nickname: string };
+
+export interface PlayerRow {
   playerId: string;
   nickname: string;
-  ranks: { levelId: number; best: number; rank: number }[];
+  totalScore: number;
+  levelsDone: number;
+}
+
+/** Public: everyone who saved a nickname, best total first, optionally filtered by name. */
+export const getPlayers = createServerFn({ method: "GET" })
+  .inputValidator((input: { search?: string }) =>
+    z.object({ search: z.string().max(32).optional() }).parse(input),
+  )
+  .handler(async ({ data }): Promise<PlayerRow[]> => {
+    const { data: rows, error } = await publicClient().rpc("get_leaderboard_players", {
+      p_game_id: GAME_ID,
+      p_search: (data.search ?? "").trim(),
+      p_limit: 50,
+    });
+    if (error) throw new Error("Could not load players");
+    return (rows ?? []).map((r) => ({
+      playerId: r.player_id,
+      nickname: r.nickname,
+      totalScore: Number(r.total_score),
+      levelsDone: r.levels_done,
+    }));
+  });
+
+/** True when another player already owns this nickname (ignoring upper/lower case). */
+async function nicknameTaken(
+  admin: typeof import("@/integrations/supabase/client.server").supabaseAdmin,
+  nickname: string,
+  myId: string | null,
+) {
+  const { data } = await admin
+    .from("leaderboard_players")
+    .select("id")
+    .ilike("nickname", nickname.replace(/[\\%_]/g, (c) => "\\" + c));
+  return (data ?? []).some((r) => r.id !== myId);
 }
 
 /**
@@ -88,7 +131,7 @@ export const submitScores = createServerFn({ method: "POST" })
   .inputValidator((input: z.input<typeof submitSchema>) => submitSchema.parse(input))
   .handler(async ({ data }): Promise<SubmitOutcome> => {
     const nickname = cleanNickname(data.nickname);
-    if (!nickname) throw new Error("Please choose a nickname of 2–16 letters or numbers.");
+    if (!nickname) return { ok: false, reason: "invalid", nickname: data.nickname };
     const results = data.results.filter(isPlausibleResult);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -100,20 +143,25 @@ export const submitScores = createServerFn({ method: "POST" })
       .select("id, nickname")
       .eq("token_hash", tokenHash)
       .maybeSingle();
+    const changing = !player || player.nickname.toLowerCase() !== nickname.toLowerCase();
+    if (changing && (await nicknameTaken(supabaseAdmin, nickname, player?.id ?? null)))
+      return { ok: false, reason: "taken", nickname };
     if (!player) {
       const { data: created, error } = await supabaseAdmin
         .from("leaderboard_players")
         .insert({ token_hash: tokenHash, nickname })
         .select("id, nickname")
         .single();
+      if (error?.code === "23505") return { ok: false, reason: "taken", nickname };
       if (error || !created) throw new Error("Could not join the leaderboard");
       player = created;
     } else if (player.nickname !== nickname) {
       const now = new Date().toISOString();
-      await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from("leaderboard_players")
         .update({ nickname, updated_at: now })
         .eq("id", player.id);
+      if (error?.code === "23505") return { ok: false, reason: "taken", nickname };
       await supabaseAdmin
         .from("leaderboard_scores")
         .update({ nickname, updated_at: now })
@@ -163,5 +211,5 @@ export const submitScores = createServerFn({ method: "POST" })
       ranks.push({ levelId: r.levelId, best, rank: (count ?? 0) + 1 });
     }
 
-    return { playerId: player.id, nickname, ranks };
+    return { ok: true, playerId: player.id, nickname, ranks };
   });
