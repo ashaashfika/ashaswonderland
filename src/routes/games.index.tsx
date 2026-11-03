@@ -3,6 +3,7 @@ import { Gamepad2 } from "lucide-react";
 import { GameCard } from "@/components/site/GameCard";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { GAMES } from "@/games/registry";
+import { GameFinder } from "@/components/site/GameFinder";
 
 export const Route = createFileRoute("/games/")({
   head: () => ({
@@ -45,6 +46,7 @@ function GamesPage() {
             <GameCard key={g.id} game={g} eager={i < 3} />
           ))}
         </div>
+        <div className="-mx-4 sm:-mx-6"><GameFinder /></div>
         <p className="mt-10 text-center text-muted-foreground">
           More worlds are on the way — check back soon!
         </p>

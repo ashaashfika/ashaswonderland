@@ -4,6 +4,7 @@ import heroImg from "@/assets/wonderland-hero.jpg";
 import { GameCard } from "@/components/site/GameCard";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { GAMES } from "@/games/registry";
+import { GameFinder } from "@/components/site/GameFinder";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -99,6 +100,8 @@ function HomePage() {
           ))}
         </div>
       </section>
+
+      <GameFinder />
 
       <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
         <div className="grid gap-4 sm:grid-cols-3">
