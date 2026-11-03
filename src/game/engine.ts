@@ -455,7 +455,10 @@ export class Engine {
   }
 
   private onKey(e: KeyboardEvent, down: boolean) {
-    const k = e.key.toLowerCase();
+    // Leave typing alone (e.g. the nickname box on the Level Complete screen).
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    const k = (e.key ?? "").toLowerCase();
     let handled = true;
     if (k === "arrowleft" || k === "a") this.input.left = down;
     else if (k === "arrowright" || k === "d") this.input.right = down;
