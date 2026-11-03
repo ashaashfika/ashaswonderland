@@ -90,7 +90,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_leaderboard_players: {
+        Args: { p_game_id: string; p_limit?: number; p_search?: string }
+        Returns: {
+          joined_at: string
+          levels_done: number
+          nickname: string
+          player_id: string
+          total_score: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
