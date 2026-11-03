@@ -99,8 +99,9 @@ function HomePage() {
             <GameCard key={g.id} game={g} eager={i === 0} />
           ))}
         </div>
-      <GameFinder />
       </section>
+
+      <GameFinder />
 
       <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
         <div className="grid gap-4 sm:grid-cols-3">
