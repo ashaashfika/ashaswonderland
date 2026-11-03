@@ -8,6 +8,13 @@
       "when": 1793075096811,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793687669679,
+      "tag": "0001_leaderboard_player_list",
+      "breakpoints": true
     }
   ]
 }
