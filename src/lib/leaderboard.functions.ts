@@ -119,7 +119,10 @@ async function nicknameTaken(
   const { data } = await admin
     .from("leaderboard_players")
     .select("id")
-    .ilike("nickname", nickname.replace(/[\\%_]/g, (c) => "\\" + c));
+    .ilike(
+      "nickname",
+      nickname.replace(/[\\%_]/g, (c) => "\\" + c),
+    );
   return (data ?? []).some((r) => r.id !== myId);
 }
 
