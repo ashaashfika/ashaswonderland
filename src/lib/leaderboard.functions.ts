@@ -2,7 +2,12 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { LEADERBOARD_SIZE, cleanNickname, isPlausibleResult } from "@/game/leaderboard-rules";
+import {
+  LEADERBOARD_SIZE,
+  cleanNickname,
+  isPlausibleResult,
+  sameNickname,
+} from "@/game/leaderboard-rules";
 
 const GAME_ID = "bouncy-ball";
 
@@ -146,7 +151,7 @@ export const submitScores = createServerFn({ method: "POST" })
       .select("id, nickname")
       .eq("token_hash", tokenHash)
       .maybeSingle();
-    const changing = !player || player.nickname.toLowerCase() !== nickname.toLowerCase();
+    const changing = !player || !sameNickname(player.nickname, nickname);
     if (changing && (await nicknameTaken(supabaseAdmin, nickname, player?.id ?? null)))
       return { ok: false, reason: "taken", nickname };
     if (!player) {

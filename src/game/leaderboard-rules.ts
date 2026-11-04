@@ -45,3 +45,9 @@ export function isPlausibleResult(r: ScoreSubmission): boolean {
   const min = l.requiredEggs * SCORE.egg + SCORE.lifeBonus;
   return r.score >= min && r.score <= maxLevelScore(r.levelId);
 }
+
+/** Nicknames are unique per player, ignoring upper/lower case and extra spaces. */
+export function sameNickname(a: string, b: string): boolean {
+  const norm = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+  return norm(a) === norm(b);
+}
