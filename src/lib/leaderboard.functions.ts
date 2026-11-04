@@ -171,7 +171,7 @@ export const submitScores = createServerFn({ method: "POST" })
         .eq("player_id", player.id);
     }
 
-    const ranks: SubmitOutcome["ranks"] = [];
+    const ranks: Extract<SubmitOutcome, { ok: true }>["ranks"] = [];
     for (const r of results) {
       const { data: existing } = await supabaseAdmin
         .from("leaderboard_scores")

@@ -161,7 +161,10 @@ export function LeaderboardScreen({
       );
       await qc.invalidateQueries({ queryKey: ["leaderboard"] });
     } catch (e) {
-      if (e instanceof NicknameTakenError) setNameError(TAKEN_MSG);
+      if (e instanceof NicknameTakenError)
+        setNameError(
+          e.message === "taken" ? TAKEN_MSG : "Use 2–16 letters, numbers, spaces, - or _",
+        );
       else setMsg("Couldn't reach the leaderboard. Check your connection and try again.");
     } finally {
       setBusy(false);
@@ -408,7 +411,9 @@ export function LeaderboardSubmit({ result }: { result: LevelResult }) {
       await qc.invalidateQueries({ queryKey: ["leaderboard"] });
     } catch (e) {
       if (e instanceof NicknameTakenError) {
-        setNameError(TAKEN_MSG);
+        setNameError(
+          e.message === "taken" ? TAKEN_MSG : "Use 2–16 letters, numbers, spaces, - or _",
+        );
         setState("idle");
       } else setState("error");
     }
