@@ -31,7 +31,6 @@ export function GameCard({ game, eager = false }: { game: GameEntry; eager?: boo
       <div className="flex flex-1 flex-col gap-2 p-5">
         <h3 className="text-xl font-bold leading-tight sm:text-2xl">{game.title}</h3>
         <p className="font-display font-semibold text-candy-shade">{game.tagline}</p>
-        <p className="text-sm leading-relaxed text-muted-foreground">{game.description}</p>
         <div className="mt-auto pt-3">
           <Link
             to="/games/$gameId"

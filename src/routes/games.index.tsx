@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Gamepad2 } from "lucide-react";
-import { GameCard } from "@/components/site/GameCard";
+import { FilteredGameGrid } from "@/components/site/FilteredGameGrid";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { GAMES } from "@/games/registry";
 import { GameFinder } from "@/components/site/GameFinder";
@@ -41,10 +41,8 @@ function GamesPage() {
           Tap a card to jump in. Every game works on phones, tablets and computers — no download
           needed.
         </p>
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {GAMES.map((g, i) => (
-            <GameCard key={g.id} game={g} eager={i < 3} />
-          ))}
+        <div className="mt-8">
+          <FilteredGameGrid games={GAMES} />
         </div>
         <div className="-mx-4 sm:-mx-6"><GameFinder /></div>
         <p className="mt-10 text-center text-muted-foreground">

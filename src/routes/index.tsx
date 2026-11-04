@@ -94,11 +94,7 @@ function HomePage() {
             See all games →
           </Link>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((g, i) => (
-            <GameCard key={g.id} game={g} eager={i === 0} />
-          ))}
-        </div>
+        <FilteredGameGrid games={GAMES} />
       </section>
 
       <GameFinder />
