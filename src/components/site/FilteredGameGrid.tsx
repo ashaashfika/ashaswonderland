@@ -4,7 +4,7 @@ import type { GameEntry } from "@/games/types";
 
 /** The first tag of each game is its category (e.g. "Puzzle"). */
 export function FilteredGameGrid({ games }: { games: GameEntry[] }) {
-  const categories = ["All", ...Array.from(new Set(games.map((g) => g.tags[0]).filter(Boolean)))];
+  const categories = ["All", ...Array.from(new Set(games.map((g) => g.tags[0]).filter((t): t is string => Boolean(t))))];
   const [active, setActive] = useState("All");
   const shown = active === "All" ? games : games.filter((g) => g.tags[0] === active);
 
