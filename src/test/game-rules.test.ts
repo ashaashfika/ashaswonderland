@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cleanNickname, isPlausibleResult, maxLevelScore } from "@/game/leaderboard-rules";
+import {
+  cleanNickname,
+  isPlausibleResult,
+  maxLevelScore,
+  sameNickname,
+} from "@/game/leaderboard-rules";
 import { LEVELS } from "@/game/levels";
 import {
   STARTING_LIVES,
@@ -69,6 +74,12 @@ describe("leaderboard", () => {
     expect(cleanNickname("A")).toBeNull();
     expect(cleanNickname("x".repeat(17))).toBeNull();
     expect(cleanNickname("<script>")).toBeNull();
+  });
+
+  it("treats nicknames that differ only in case or spacing as the same name", () => {
+    expect(sameNickname("Asha", "asha")).toBe(true);
+    expect(sameNickname("Asha  Star", " asha star ")).toBe(true);
+    expect(sameNickname("Asha", "Asha2")).toBe(false);
   });
 
   it("only accepts scores that really finish the level", () => {

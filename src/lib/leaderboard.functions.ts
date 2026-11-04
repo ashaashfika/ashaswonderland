@@ -2,7 +2,12 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { LEADERBOARD_SIZE, cleanNickname, isPlausibleResult } from "@/game/leaderboard-rules";
+import {
+  LEADERBOARD_SIZE,
+  cleanNickname,
+  isPlausibleResult,
+  sameNickname,
+} from "@/game/leaderboard-rules";
 
 const GAME_ID = "bouncy-ball";
 
@@ -119,7 +124,10 @@ async function nicknameTaken(
   const { data } = await admin
     .from("leaderboard_players")
     .select("id")
-    .ilike("nickname", nickname.replace(/[\\%_]/g, (c) => "\\" + c));
+    .ilike(
+      "nickname",
+      nickname.replace(/[\\%_]/g, (c) => "\\" + c),
+    );
   return (data ?? []).some((r) => r.id !== myId);
 }
 
@@ -143,7 +151,7 @@ export const submitScores = createServerFn({ method: "POST" })
       .select("id, nickname")
       .eq("token_hash", tokenHash)
       .maybeSingle();
-    const changing = !player || player.nickname.toLowerCase() !== nickname.toLowerCase();
+    const changing = !player || !sameNickname(player.nickname, nickname);
     if (changing && (await nicknameTaken(supabaseAdmin, nickname, player?.id ?? null)))
       return { ok: false, reason: "taken", nickname };
     if (!player) {
@@ -168,7 +176,7 @@ export const submitScores = createServerFn({ method: "POST" })
         .eq("player_id", player.id);
     }
 
-    const ranks: SubmitOutcome["ranks"] = [];
+    const ranks: Extract<SubmitOutcome, { ok: true }>["ranks"] = [];
     for (const r of results) {
       const { data: existing } = await supabaseAdmin
         .from("leaderboard_scores")
