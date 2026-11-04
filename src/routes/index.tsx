@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Gamepad2, Heart, Smartphone, Sparkles } from "lucide-react";
 import heroImg from "@/assets/wonderland-hero.jpg";
-import { GameCard } from "@/components/site/GameCard";
+import { FilteredGameGrid } from "@/components/site/FilteredGameGrid";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { GAMES } from "@/games/registry";
 import { GameFinder } from "@/components/site/GameFinder";
