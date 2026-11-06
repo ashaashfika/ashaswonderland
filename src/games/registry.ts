@@ -3,6 +3,7 @@ import bouncyBallThumb from "@/assets/games/bouncy-ball-thumb.jpg";
 import riverCrossingThumb from "@/assets/games/river-crossing-thumb.jpg";
 import eggCatcherThumb from "@/assets/games/egg-catcher-farmyard-thumb.jpg";
 import gnomeGardenThumb from "@/assets/games/gnome-garden-breakout-thumb.jpg";
+import skyboundThumb from "@/assets/games/skybound-tower-thumb.jpg";
 import type { ComponentGame, GameEntry, GameHostProps } from "./types";
 
 /**
@@ -62,6 +63,19 @@ export const GAMES: GameEntry[] = [
     controls: "Drag to move the paddle, tap to launch · mouse or keyboard on computers",
     orientation: "portrait",
     load: () => import("./gnome-garden-breakout"),
+  },
+  {
+    kind: "component",
+    id: "skybound-tower",
+    title: "Skybound Tower",
+    tagline: "Climb, combo and wall-jump up seven 3D towers",
+    description:
+      "Jump higher and higher up an endless 3D tower. Chain wall jumps into huge combos, grab power-ups and coins, and unlock new towers, characters and trails.",
+    thumbnail: skyboundThumb,
+    tags: ["Platformer", "Endless", "All ages"],
+    controls: "Touch arrows on phones · arrow keys / A D & Space on computers",
+    orientation: "portrait",
+    load: () => import("./skybound-tower"),
   },
 ];
 
