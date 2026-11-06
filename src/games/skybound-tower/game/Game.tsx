@@ -10,7 +10,8 @@ type Screen = "menu" | "modes" | "chars" | "towers" | "shop" | "ach" | "settings
 interface Hud { floor: number; score: number; combo: number; comboJumps: number; comboT: number; coins: number; lives: number; time: number; pw: [PowerKind, number][]; shield: boolean }
 interface Pop { id: number; text: string; big: boolean }
 
-export default function SkyboundGame() {
+/** The original Skybound Tower app (was the "/" page). `onExit` returns to Asha's Wonderland. */
+export default function SkyboundGame({ onExit }: { onExit?: () => void }) {
   const [save, setSave] = useState<Save>(defaultSave);
   const [screen, setScreen] = useState<Screen>("menu");
   const [paused, setPaused] = useState(false);
@@ -167,6 +168,8 @@ export default function SkyboundGame() {
 
       {screen === "menu" && (
         <div className="absolute inset-0 flex flex-col items-center justify-end gap-3 bg-gradient-to-t from-background/90 via-background/30 to-transparent p-6 pb-10 sm:justify-center">
+          {/* Asha's Wonderland: way back to the games list */}
+          {onExit && <button className="sbt-btn-soft absolute left-4 top-[max(1rem,env(safe-area-inset-top))] p-2" onClick={() => { stopMusic(); onExit(); }} aria-label="Back to Asha's Wonderland"><ArrowLeft className="h-5 w-5" /></button>}
           <h1 className="font-display text-center text-6xl leading-none sbt-title-glow sm:text-7xl">SKYBOUND<br />TOWER</h1>
           <p className="mb-2 text-center text-sm text-muted-foreground">Climb. Combo. Never look down.</p>
           <div className="grid w-full max-w-sm grid-cols-2 gap-2.5">
