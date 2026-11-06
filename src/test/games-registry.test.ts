@@ -44,6 +44,7 @@ describe("game list", () => {
       "river-crossing",
       "egg-catcher-farmyard",
       "gnome-garden-breakout",
+      "skybound-tower",
     ]);
   });
 

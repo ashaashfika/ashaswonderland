@@ -1,0 +1,67 @@
+/*
+ * Skybound Tower styles, copied from the original project.
+ * Its colours are scoped to `.sbt` (the game's wrapper) and its own classes and
+ * animations carry an `sbt-` prefix, so the website and other games keep theirs.
+ * Imported once from src/styles.css.
+ */
+
+@theme inline {
+  --color-gold: var(--gold);
+  --color-ice: var(--ice);
+}
+
+.sbt {
+  --radius: 1rem;
+  --background: oklch(0.22 0.05 245);
+  --foreground: oklch(0.98 0.01 230);
+  --card: oklch(0.27 0.06 245 / 0.82);
+  --card-foreground: oklch(0.98 0.01 230);
+  --popover: oklch(0.27 0.06 245);
+  --popover-foreground: oklch(0.98 0.01 230);
+  --primary: oklch(0.8 0.17 75);
+  --primary-foreground: oklch(0.25 0.06 50);
+  --secondary: oklch(0.38 0.08 240);
+  --secondary-foreground: oklch(0.98 0.01 230);
+  --muted: oklch(0.33 0.05 245);
+  --muted-foreground: oklch(0.8 0.03 235);
+  --accent: oklch(0.82 0.12 220);
+  --accent-foreground: oklch(0.2 0.05 245);
+  --destructive: oklch(0.63 0.22 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.85 0.05 230 / 0.25);
+  --input: oklch(0.85 0.05 230 / 0.25);
+  --ring: oklch(0.8 0.17 75);
+  --gold: oklch(0.86 0.17 88);
+  --ice: oklch(0.88 0.08 220);
+  --sbt-font-display: "Lilita One", system-ui, sans-serif;
+
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Nunito", system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+.sbt * { border-color: var(--border); }
+
+.sbt .font-display { font-family: var(--sbt-font-display); letter-spacing: 0.02em; }
+.sbt .sbt-panel { background: var(--card); border: 2px solid var(--border); border-radius: calc(var(--radius) + 4px); backdrop-filter: blur(12px); box-shadow: 0 20px 50px -20px oklch(0 0 0 / 0.6); }
+.sbt .sbt-btn-game { font-family: var(--sbt-font-display); background: linear-gradient(180deg, oklch(0.88 0.16 85), var(--primary)); color: var(--primary-foreground); border-radius: var(--radius); padding: 0.7rem 1.4rem; box-shadow: 0 5px 0 oklch(0.55 0.14 55), 0 10px 24px -8px oklch(0 0 0 / 0.5); transition: transform .1s, box-shadow .1s; }
+.sbt .sbt-btn-game:active { transform: translateY(4px); box-shadow: 0 1px 0 oklch(0.55 0.14 55); }
+.sbt .sbt-btn-soft { font-family: var(--sbt-font-display); background: var(--secondary); color: var(--secondary-foreground); border-radius: var(--radius); padding: 0.6rem 1.1rem; box-shadow: 0 4px 0 oklch(0.25 0.06 245); transition: transform .1s; }
+.sbt .sbt-btn-soft:active { transform: translateY(3px); }
+.sbt .sbt-btn-soft:disabled, .sbt .sbt-btn-game:disabled { opacity: .45; }
+.sbt .sbt-title-glow { text-shadow: 0 4px 0 oklch(0.45 0.12 245), 0 0 30px oklch(0.85 0.12 220 / 0.7); }
+.sbt .sbt-combo-pop { font-family: var(--sbt-font-display); color: var(--gold); text-shadow: 0 3px 0 oklch(0.5 0.15 40), 0 0 24px oklch(0.9 0.18 85 / 0.9); animation: sbt-combo-pop 1.3s ease-out forwards; }
+.sbt .sbt-touch-btn { background: oklch(1 0 0 / 0.16); border: 2px solid oklch(1 0 0 / 0.35); border-radius: 9999px; backdrop-filter: blur(6px); color: var(--foreground); }
+.sbt .sbt-touch-btn:active, .sbt .sbt-touch-btn[data-on="1"] { background: oklch(1 0 0 / 0.35); }
+.sbt .sbt-hud-chip { font-family: var(--sbt-font-display); background: oklch(0.2 0.05 245 / 0.6); border-radius: 9999px; padding: 0.25rem 0.75rem; backdrop-filter: blur(6px); }
+
+@keyframes sbt-combo-pop {
+  0% { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+  15% { transform: scale(1.25) rotate(3deg); opacity: 1; }
+  30% { transform: scale(1) rotate(0); }
+  80% { opacity: 1; }
+  100% { transform: translateY(-60px) scale(1); opacity: 0; }
+}
