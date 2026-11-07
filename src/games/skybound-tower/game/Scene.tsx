@@ -162,8 +162,14 @@ function World({ gameRef, inputRef, running, theme, char, trail, shadows, onEven
     const t = state.clock.elapsedTime;
     const g = gameRef.current;
     if (running && !g.over) {
-      step(g, dt, inputRef.current);
-      inputRef.current.jumpPressed = false;
+      // Asha's Wonderland fix: advance in fixed 1/60 s slices so jump height
+      // (and every other move) matches the original on slow phones too.
+      simAcc.current += dt;
+      while (simAcc.current >= SIM_DT && !g.over) {
+        step(g, SIM_DT, inputRef.current);
+        inputRef.current.jumpPressed = false;
+        simAcc.current -= SIM_DT;
+      }
     }
     // events
     if (g.events.length) {
