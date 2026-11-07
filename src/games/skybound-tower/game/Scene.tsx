@@ -3,6 +3,9 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Character, type Animate } from "./Character";
+
+/** Fixed simulation step (seconds). */
+const SIM_DT = 1 / 60;
 import type { CharDef, ThemeDef, TrailDef } from "./content";
 import { HALF, POWER_INFO, VIEW_HALF, step, type GEvent, type Game, type Input, type PType } from "./sim";
 
@@ -90,6 +93,7 @@ function World({ gameRef, inputRef, running, theme, char, trail, shadows, onEven
   const weather = useRef<THREE.InstancedMesh>(null);
   const shake = useRef(0);
   const camSmooth = useRef(4);
+  const simAcc = useRef(0);
 
   const mats = useMemo(() => {
     const side = stoneTex(theme.platSide);
