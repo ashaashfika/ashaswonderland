@@ -1,7 +1,8 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { memo, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Character, type Animate } from "./Character";
 
 /** Fixed simulation step (seconds). */
@@ -20,11 +21,11 @@ export interface SceneProps {
   onEvent: (e: GEvent) => void;
 }
 
-export function GameScene(props: SceneProps) {
+export const GameScene = memo(function GameScene(props: SceneProps) {
   return (
     <Canvas
       shadows={props.shadows}
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ fov: 50, near: 0.5, far: 200, position: [0, 4, 18] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.domElement.parentElement?.parentElement?.setAttribute("data-scene-ready", "1"); }}
@@ -50,7 +51,7 @@ function brickTex(base: string, mortar: string) {
       c.fillStyle = `#${col.getHexString()}`;
       c.fillRect(i * bw + (r % 2) * bw / 2 + 3, r * bh + 3, bw - 6, bh - 6);
     }
-  });
+});
 }
 function stoneTex(base: string) {
   return canvasTex((c, s) => {
