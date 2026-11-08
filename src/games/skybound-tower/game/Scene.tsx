@@ -33,7 +33,7 @@ export const GameScene = memo(function GameScene(props: SceneProps) {
       <World {...props} />
     </Canvas>
   );
-}
+});
 
 function canvasTex(draw: (c: CanvasRenderingContext2D, s: number) => void, size = 256) {
   const cv = document.createElement("canvas"); cv.width = cv.height = size;
@@ -51,7 +51,7 @@ function brickTex(base: string, mortar: string) {
       c.fillStyle = `#${col.getHexString()}`;
       c.fillRect(i * bw + (r % 2) * bw / 2 + 3, r * bh + 3, bw - 6, bh - 6);
     }
-});
+  });
 }
 function stoneTex(base: string) {
   return canvasTex((c, s) => {
@@ -79,7 +79,19 @@ const TYPE_COLORS: Partial<Record<PType, string>> = {
 const NP = 48, NC = 40, NW = 8, NH = 10, NPART = 260, NWEATHER = 260;
 
 function World({ gameRef, inputRef, running, theme, char, trail, shadows, onEvent }: SceneProps) {
-  const { camera, size } = useThree();
+  const { camera, size, gl } = useThree();
+  const quality = useRef({ frames: 0, elapsed: 0, scale: 1 });
+  const spikeGeometry = useMemo(() => {
+    const cones = [-0.4, -0.2, 0, 0.2, 0.4].flatMap((x) => [-0.6, 0, 0.6].map((z) => {
+      const cone = new THREE.ConeGeometry(0.09, 0.36, 6);
+      cone.translate(x, 0.18, z);
+      return cone;
+    }));
+    const merged = mergeGeometries(cones);
+    cones.forEach((cone) => cone.dispose());
+    return merged ?? new THREE.BufferGeometry();
+  }, []);
+  useEffect(() => () => spikeGeometry.dispose(), [spikeGeometry]);
   const animRef = useRef<Animate | null>(null);
   const platRefs = useRef<(THREE.Group | null)[]>([]);
   const coinRefs = useRef<(THREE.Group | null)[]>([]);
@@ -163,6 +175,28 @@ function World({ gameRef, inputRef, running, theme, char, trail, shadows, onEven
   };
 
   useFrame((state, dtRaw) => {
+    // Change only pixel density under sustained load, never physics or content.
+    const ql = quality.current;
+    if (!document.hidden && dtRaw < 0.5) {
+      ql.frames++;
+      ql.elapsed += dtRaw;
+      if (ql.frames >= 120) {
+        const average = ql.elapsed / ql.frames;
+        const next = average > 1 / 40 ? Math.max(0.72, ql.scale - 0.14)
+          : average < 1 / 58 ? Math.min(1, ql.scale + 0.14) : ql.scale;
+        if (next !== ql.scale) {
+          ql.scale = next;
+          gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5) * next);
+        }
+        if (import.meta.env.DEV) {
+          Object.assign(window, { __skyboundPerformance: {
+            fps: Math.round(1 / average), calls: gl.info.render.calls,
+            triangles: gl.info.render.triangles, pixelRatio: gl.getPixelRatio(),
+          } });
+        }
+        ql.frames = 0; ql.elapsed = 0;
+      }
+    }
     const dt = Math.min(dtRaw, 0.05);
     const t = state.clock.elapsedTime;
     const g = gameRef.current;
@@ -370,11 +404,7 @@ function World({ gameRef, inputRef, running, theme, char, trail, shadows, onEven
         <group key={i} ref={(r) => { platRefs.current[i] = r; }} visible={false}>
           <mesh castShadow receiveShadow position={[0, -0.28, 0]}><boxGeometry args={[1, 0.5, 2.2]} /></mesh>
           <mesh castShadow receiveShadow position={[0, -0.02, 0]}><boxGeometry args={[1, 0.12, 2.3]} /></mesh>
-          <group position={[0, 0.04, 0]}>
-            {[-0.4, -0.2, 0, 0.2, 0.4].map((x) => [-0.6, 0, 0.6].map((z) => (
-              <mesh key={`${x}${z}`} position={[x, 0.18, z]} material={mats.spike}><coneGeometry args={[0.09, 0.36, 6]} /></mesh>
-            )))}
-          </group>
+          <mesh position={[0, 0.04, 0]} geometry={spikeGeometry} material={mats.spike} />
           <mesh position={[0, -0.28, 1.12]}><boxGeometry args={[0.8, 0.3, 0.02]} /><meshStandardMaterial color={theme.accent} emissive={theme.accent} emissiveIntensity={0.8} /></mesh>
         </group>
       ))}
