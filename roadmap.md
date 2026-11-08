@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Reduce Skybound Tower rendering lag without changing gameplay; verify mobile/desktop controls and landing.
+
 - [x] Asha's Wonderland website: home, Explore Games cards, Home/Games nav, /games/<id> play page, reusable game list (Bouncy Ball unchanged)
 - [x] Integration guide for games from other Lovable projects (source copy or embed)
 - [x] Tests + build check for the website and game
