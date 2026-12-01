@@ -22,6 +22,7 @@ export type Database = {
           token_hash: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -51,6 +52,7 @@ export type Database = {
           stars: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           eggs?: number
