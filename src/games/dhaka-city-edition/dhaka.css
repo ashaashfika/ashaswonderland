@@ -1,0 +1,181 @@
+/* Dhaka City Edition: all visual tokens and selectors stay inside its wrapper. */
+.dhaka {
+  --background: oklch(0.15 0.028 215);
+  --foreground: oklch(0.96 0.025 95);
+  --card: oklch(0.21 0.035 215 / 0.94);
+  --card-foreground: oklch(0.96 0.025 95);
+  --popover: oklch(0.19 0.032 215);
+  --popover-foreground: oklch(0.96 0.025 95);
+  --primary: oklch(0.76 0.14 160);
+  --primary-foreground: oklch(0.15 0.03 200);
+  --secondary: oklch(0.32 0.04 220);
+  --secondary-foreground: oklch(0.96 0.025 95);
+  --muted: oklch(0.27 0.035 215);
+  --muted-foreground: oklch(0.78 0.03 195);
+  --accent: oklch(0.68 0.18 35);
+  --accent-foreground: oklch(0.98 0.015 60);
+  --destructive: oklch(0.61 0.2 27);
+  --destructive-foreground: oklch(0.98 0.01 60);
+  --border: oklch(0.72 0.07 160 / 0.28);
+  --input: oklch(0.72 0.07 160 / 0.34);
+  --ring: oklch(0.76 0.14 160);
+  --dhaka-warning: oklch(0.83 0.16 90);
+  --dhaka-water: oklch(0.62 0.12 220);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.dhaka * { box-sizing: border-box; }
+.dhaka button { -webkit-tap-highlight-color: transparent; }
+.dhaka .dhaka-canvas-wrap { position: absolute; inset: 0; overflow: hidden; }
+.dhaka .dhaka-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+.dhaka .dhaka-layer { position: absolute; inset: 0; pointer-events: none; }
+.dhaka .dhaka-interactive { pointer-events: auto; }
+.dhaka .dhaka-panel {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 12px 36px oklch(0.08 0.025 215 / 0.45);
+  backdrop-filter: blur(12px);
+}
+.dhaka .dhaka-menu-backdrop {
+  display: grid;
+  place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  background: linear-gradient(90deg, oklch(0.12 0.03 215 / 0.5), oklch(0.12 0.03 215 / 0.15) 52%, oklch(0.12 0.03 215 / 0.55));
+}
+.dhaka .dhaka-menu {
+  width: min(100%, 430px);
+  max-height: min(92dvh, 760px);
+  overflow: auto;
+  padding: clamp(1.1rem, 3vw, 2rem);
+}
+.dhaka .dhaka-title {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(2rem, 6vw, 4rem);
+  line-height: 0.94;
+  color: var(--foreground);
+  text-shadow: 0 2px 0 oklch(0.15 0.03 215 / 0.9), 0 8px 26px oklch(0.1 0.03 215 / 0.75);
+}
+.dhaka .dhaka-eyebrow {
+  color: var(--primary);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.dhaka .dhaka-action {
+  min-height: 44px;
+  border-radius: 4px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.dhaka .dhaka-action:active { transform: translateY(2px); filter: brightness(0.92); }
+.dhaka .dhaka-action-primary { background: var(--primary); color: var(--primary-foreground); }
+.dhaka .dhaka-action-secondary { border: 1px solid var(--border); background: var(--secondary); color: var(--secondary-foreground); }
+.dhaka .dhaka-action-alert { background: var(--accent); color: var(--accent-foreground); }
+.dhaka .dhaka-kicker { color: var(--muted-foreground); font-size: 0.77rem; line-height: 1.4; }
+.dhaka .dhaka-hud {
+  position: absolute;
+  inset: max(0.65rem, env(safe-area-inset-top)) max(0.65rem, env(safe-area-inset-right)) auto max(0.65rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+.dhaka .dhaka-hud-stack { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.dhaka .dhaka-hud-chip {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: oklch(0.14 0.03 215 / 0.82);
+  color: var(--foreground);
+  padding: 0.4rem 0.55rem;
+  box-shadow: 0 4px 14px oklch(0.08 0.025 215 / 0.28);
+  backdrop-filter: blur(9px);
+}
+.dhaka .dhaka-small-label { color: var(--muted-foreground); font-size: 0.62rem; font-weight: 700; text-transform: uppercase; }
+.dhaka .dhaka-stat { font-family: var(--font-display), system-ui, sans-serif; font-size: 1rem; line-height: 1.1; }
+.dhaka .dhaka-bar { height: 5px; overflow: hidden; border-radius: 999px; background: var(--muted); }
+.dhaka .dhaka-bar > span { display: block; height: 100%; background: var(--primary); transition: width 180ms linear; }
+.dhaka .dhaka-bar-health > span { background: var(--accent); }
+.dhaka .dhaka-bar-stamina > span { background: var(--dhaka-warning); }
+.dhaka .dhaka-mini-map { width: 134px; height: 104px; overflow: hidden; border-radius: 5px; background: oklch(0.13 0.035 215 / 0.88); }
+.dhaka .dhaka-mini-map svg { width: 100%; height: 100%; display: block; }
+.dhaka .dhaka-map-caption { margin-top: 0.15rem; color: var(--muted-foreground); font-size: 0.63rem; }
+.dhaka .dhaka-objective { width: min(42vw, 360px); }
+.dhaka .dhaka-wanted { color: var(--dhaka-warning); font-size: 1rem; letter-spacing: 0; }
+.dhaka .dhaka-toast {
+  position: absolute;
+  left: 50%;
+  bottom: max(9rem, 18vh);
+  transform: translateX(-50%);
+  max-width: min(90vw, 420px);
+  padding: 0.65rem 0.9rem;
+  text-align: center;
+  color: var(--foreground);
+  animation: dhaka-toast-in 240ms ease-out both;
+}
+.dhaka .dhaka-touch-controls { display: none; }
+.dhaka .dhaka-look-zone { position: absolute; inset: 0 0 0 42%; z-index: 1; touch-action: none; }
+.dhaka .dhaka-touch-control { min-width: 64px; min-height: 64px; border: 1px solid var(--border); border-radius: 50%; background: oklch(0.15 0.035 215 / 0.78); color: var(--foreground); backdrop-filter: blur(6px); }
+.dhaka .dhaka-touch-control[data-on="1"] { background: var(--primary); color: var(--primary-foreground); }
+.dhaka .dhaka-stick-base { width: 122px; height: 122px; border: 1px solid var(--border); border-radius: 50%; background: oklch(0.15 0.035 215 / 0.64); touch-action: none; }
+.dhaka .dhaka-stick-thumb { width: 46px; height: 46px; border: 2px solid oklch(0.96 0.025 95 / 0.8); border-radius: 50%; background: var(--primary); box-shadow: 0 2px 14px oklch(0.08 0.025 215 / 0.5); }
+.dhaka .dhaka-touch-label { position: absolute; inset-inline: -0.5rem; bottom: -1.05rem; color: var(--foreground); font-size: 0.58rem; font-weight: 800; text-align: center; text-shadow: 0 1px 5px oklch(0.08 0.025 215 / 0.9); }
+.dhaka .dhaka-progress-ring { color: var(--dhaka-warning); }
+.dhaka .dhaka-result { animation: dhaka-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.dhaka .dhaka-select { min-height: 72px; border: 1px solid var(--border); border-radius: 4px; background: var(--muted); color: var(--foreground); text-align: left; }
+.dhaka .dhaka-select:hover { background: var(--secondary); }
+.dhaka .dhaka-mission-number { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 3px; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-display), system-ui, sans-serif; }
+.dhaka .dhaka-controls-hint { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); color: var(--foreground); font-size: 0.68rem; text-shadow: 0 1px 6px oklch(0.08 0.025 215 / 0.95); }
+
+@keyframes dhaka-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes dhaka-pop { from { opacity: 0; transform: scale(0.94) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+@media (pointer: coarse) {
+  .dhaka .dhaka-touch-controls { position: absolute; inset: 0; z-index: 2; display: block; pointer-events: none; }
+  .dhaka .dhaka-joystick { position: absolute; bottom: max(1.35rem, env(safe-area-inset-bottom)); left: max(1rem, env(safe-area-inset-left)); z-index: 3; pointer-events: auto; }
+  .dhaka .dhaka-action-pad { position: absolute; right: max(0.85rem, env(safe-area-inset-right)); bottom: max(1.35rem, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 64px); gap: 0.5rem; pointer-events: auto; }
+  .dhaka .dhaka-touch-control { position: relative; display: grid; place-items: center; padding: 0; }
+  .dhaka .dhaka-touch-control svg { width: 22px; height: 22px; }
+  .dhaka .dhaka-touch-hud { max-width: 58vw; }
+  .dhaka .dhaka-mini-map { width: 100px; height: 78px; }
+  .dhaka .dhaka-objective { width: min(44vw, 300px); }
+  .dhaka .dhaka-controls-hint { display: none; }
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .dhaka .dhaka-menu-backdrop { align-items: end; }
+  .dhaka .dhaka-menu { max-height: 72dvh; }
+  .dhaka .dhaka-hud { gap: 0.35rem; }
+  .dhaka .dhaka-objective { width: 45vw; }
+  .dhaka .dhaka-stat { font-size: 0.86rem; }
+  .dhaka .dhaka-hud-chip { padding: 0.3rem 0.4rem; }
+  .dhaka .dhaka-action-pad { grid-template-columns: repeat(2, 64px); gap: 0.35rem; }
+}
+
+@media (max-height: 520px) {
+  .dhaka .dhaka-mini-map { width: 100px; height: 72px; }
+  .dhaka .dhaka-hud-chip { padding: 0.25rem 0.4rem; }
+  .dhaka .dhaka-joystick { bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .dhaka .dhaka-action-pad { bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dhaka *, .dhaka *::before, .dhaka *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -70,6 +70,9 @@ function makeBuildings(): BuildingPlot[] {
 }
 
 export const CITY_BUILDINGS = makeBuildings();
+export const MANHOLES: [number, number][] = [
+  [-100, 50], [-50, 0], [0, 100], [100, 50], [-150, -100], [50, -150], [150, -50],
+];
 
 export interface MissionDefinition {
   id: MissionId;
@@ -289,6 +292,7 @@ export interface CityGame {
     crouched: boolean;
     footstepTime: number;
     impactCooldown: number;
+    manholeCooldown: number;
     vehicle: VehicleState | null;
   };
   traffic: TrafficUnit[];
@@ -303,7 +307,7 @@ export interface CityGame {
 
 const TRAFFIC_KINDS: VehicleKind[] = [
   "cng", "cng", "rickshaw", "bus", "cng", "motorcycle", "leguna", "car",
-  "rickshaw", "cng", "bus", "motorcycle", "car", "cng", "leguna", "rickshaw",
+  "rickshaw", "cng", "bus", "motorcycle", "car", "cng", "leguna", "rickshaw", "police",
 ];
 
 function makeTraffic(): TrafficUnit[] {
@@ -379,6 +383,7 @@ export function createCityGame(): CityGame {
       crouched: false,
       footstepTime: 0,
       impactCooldown: 0,
+      manholeCooldown: 0,
       vehicle: null,
     },
     traffic: makeTraffic(),
@@ -493,6 +498,15 @@ export function clearMission(game: CityGame): void {
 
 function interact(game: CityGame): void {
   if (game.player.vehicle) {
+    const mounted = game.player.vehicle;
+    const trafficVehicle = game.traffic.find((vehicle) => vehicle.id === mounted.id);
+    if (trafficVehicle) {
+      trafficVehicle.active = false;
+      trafficVehicle.x = mounted.x;
+      trafficVehicle.z = mounted.z;
+      trafficVehicle.yaw = mounted.yaw;
+      trafficVehicle.speed = 0;
+    }
     game.player.vehicle = null;
     game.events.push({ type: "message", text: "Back on foot" });
     return;
@@ -574,7 +588,7 @@ function updatePlayer(game: CityGame, input: InputState, dt: number): void {
   game.cameraYaw += input.lookX;
   game.cameraPitch = clamp(game.cameraPitch + input.lookY, -0.02, 0.55);
   if (input.enterPressed || input.interactPressed) interact(game);
-  if (input.crouch) player.crouched = true;
+  player.crouched = input.crouch;
 
   if (input.hornPressed) {
     game.events.push({ type: "horn" });
@@ -681,6 +695,16 @@ function updatePlayer(game: CityGame, input: InputState, dt: number): void {
   }
 
   player.impactCooldown = Math.max(0, player.impactCooldown - dt);
+  player.manholeCooldown = Math.max(0, player.manholeCooldown - dt);
+  if (!player.vehicle && player.y <= 0.01 && player.manholeCooldown <= 0) {
+    const openManhole = MANHOLES.find(([x, z]) => distance(player.x, player.z, x, z) < 1.25);
+    if (openManhole) {
+      player.health = Math.max(0, player.health - 28);
+      player.manholeCooldown = 1.2;
+      game.events.push({ type: "impact" });
+      game.events.push({ type: "message", text: "Careful—open manhole!" });
+    }
+  }
   if (player.health <= 0) {
     player.health = 100;
     player.vehicle = null;
