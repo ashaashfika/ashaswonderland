@@ -10,6 +10,7 @@ import {
   DISTRICTS,
   FIXED_DT,
   MANHOLES,
+  MISSIONS,
   stepCityGame,
   type CityGame,
   type InputState,
@@ -23,7 +24,6 @@ interface SceneProps {
   inputRef: MutableRefObject<InputState>;
   running: boolean;
   quality: GraphicsQuality;
-  vehicleKind: VehicleKind | null;
 }
 
 const QUALITY_DPR: Record<GraphicsQuality, number> = { low: 1, medium: 1.25, high: 1.6, ultra: 2 };
@@ -150,7 +150,7 @@ function makeSignTexture(label: string, roman: string): THREE.CanvasTexture {
   return textureFromCanvas(canvas);
 }
 
-function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }: SceneProps & { ready: () => void }) {
+function CityContent({ gameRef, inputRef, running, quality, ready }: SceneProps & { ready: () => void }) {
   const avatarAssetScene = useGLTF(avatarAsset.url).scene;
   const buildingAssetScene = useGLTF(buildingAsset.url).scene;
   const motorcycleAssetScene = useGLTF(motorcycleAsset.url).scene;
@@ -158,6 +158,8 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
   const building = useMemo(() => normalizedClone(buildingAssetScene, 18), [buildingAssetScene]);
   const motorcycle = useMemo(() => normalizedClone(motorcycleAssetScene, 1.25), [motorcycleAssetScene]);
   const { camera, gl, scene } = useThree();
+  const cityBlocksRef = useRef<THREE.InstancedMesh>(null);
+  const windowGridRef = useRef<THREE.InstancedMesh>(null);
   const playerRef = useRef<THREE.Group>(null);
   const playerBikeRef = useRef<THREE.Group>(null);
   const trafficBodyRef = useRef<THREE.InstancedMesh>(null);
@@ -185,25 +187,15 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
   const accumulator = useRef(0);
   const readiness = useRef(false);
   const qualitySampler = useRef({ frames: 0, elapsed: 0, scale: 1 });
-  const lastPlayerSpeed = useRef(0);
+  const skyColor = useMemo(() => new THREE.Color(), []);
   const asphaltTexture = useMemo(makeAsphaltTexture, []);
   const signTextures = useMemo(() => DISTRICTS.map((district) => makeSignTexture(district.bangla, district.name)), []);
   const trafficCount = gameRef.current.traffic.length + 1;
 
   useEffect(() => {
-    signTextures.forEach((texture) => texture.dispose());
     return () => {
       asphaltTexture.dispose();
       signTextures.forEach((texture) => texture.dispose());
-      avatar.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
-      building.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
-      motorcycle.traverse((object) => {
-        if (object instanceof THREE.Mesh) object.geometry.dispose();
-      });
     };
   }, [asphaltTexture, avatar, building, motorcycle, signTextures]);
 
@@ -261,6 +253,7 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
           }
         }
       }
+      windowMesh.count = index;
       windowMesh.instanceMatrix.needsUpdate = true;
       if (windowMesh.instanceColor) windowMesh.instanceColor.needsUpdate = true;
     }
@@ -269,6 +262,7 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
     const centers = holeCenterRef.current;
     MANHOLES.forEach(([x, z], index) => {
       holes.position.set(x, 0.02, z);
+      holes.rotation.set(-Math.PI / 2, 0, 0);
       holes.scale.setScalar(1);
       holes.updateMatrix();
       rings?.setMatrixAt(index, holes.matrix);
@@ -341,8 +335,9 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
     camera.position.lerp(desired, 1 - Math.exp(-4.5 * dt));
     camera.lookAt(targetX, player.y + (vehicle ? 1.2 : 1), targetZ);
     const daylight = 0.28 + 0.72 * Math.max(0, Math.sin(((game.dayTime - 6) / 12) * Math.PI));
-    scene.background = new THREE.Color().setRGB(0.43 + daylight * 0.22, 0.52 + daylight * 0.2, 0.48 + daylight * 0.22);
-    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(scene.background as THREE.Color);
+    skyColor.setRGB(0.43 + daylight * 0.22, 0.52 + daylight * 0.2, 0.48 + daylight * 0.22);
+    scene.background = skyColor;
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(skyColor);
 
     if (playerRef.current) {
       playerRef.current.visible = !vehicle;
@@ -382,8 +377,6 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
       readiness.current = true;
       ready();
     }
-    const speed = vehicle?.speed ?? 0;
-    lastPlayerSpeed.current = speed;
   });
 
   const buildingClones = useMemo(() => DISTRICTS.map((_, index) => ({
@@ -392,7 +385,6 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
   })), [building]);
   const motorcycleIndices = gameRef.current.traffic.filter((vehicle) => vehicle.kind === "motorcycle").map((vehicle) => vehicle.id);
   const [districtSigns] = useMemo(() => [DISTRICTS.map((district, index) => ({ district, texture: signTextures[index]! }))], [signTextures]);
-  const vehicleModel = vehicleKind ?? "cng";
   const cityBlockGeometry = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const cityBlockMaterial = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.82, vertexColors: true }), []);
   const windowGeometry = useMemo(() => new THREE.BoxGeometry(1, 1, 0.08), []);
@@ -407,14 +399,8 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
         <Lightformer intensity={1} color="#a6d9cd" position={[-20, 4, -10]} rotation-y={Math.PI / 2} scale={[24, 2, 1]} />
       </Environment>
       <CityRoads geometry={roadGeometry} material={roadMaterial} />
-      <instancedMesh ref={cityBlocksRef} args={[cityBlockGeometry, cityBlockMaterial, CITY_BUILDINGS.length]} castShadow receiveShadow>
-        <primitive object={cityBlockGeometry} attach="geometry" />
-        <primitive object={cityBlockMaterial} attach="material" />
-      </instancedMesh>
-      <instancedMesh ref={windowGridRef} args={[windowGeometry, windowMaterial, 1250]}>
-        <primitive object={windowGeometry} attach="geometry" />
-        <primitive object={windowMaterial} attach="material" />
-      </instancedMesh>
+      <instancedMesh ref={cityBlocksRef} args={[cityBlockGeometry, cityBlockMaterial, CITY_BUILDINGS.length]} castShadow receiveShadow />
+      <instancedMesh ref={windowGridRef} args={[windowGeometry, windowMaterial, 1250]} />
       {buildingClones.map((item, index) => (
         <primitive key={`landmark-${index}`} object={item.object} position={item.position} />
       ))}
@@ -441,15 +427,12 @@ function CityContent({ gameRef, inputRef, running, quality, vehicleKind, ready }
         <primitive object={motorcycle.clone(true)} />
       </group>
       <PlayerVehicle kind={vehicleModel} />
-      <CashCollectibles ref={cashRef} count={gameRef.current.pickups.length} />
+      <CashCollectibles meshRef={cashRef} count={gameRef.current.pickups.length} />
       <MissionBeacon gameRef={gameRef} />
-      <RainEffect ref={rainRef} positions={rainPositions} />
+      <RainEffect meshRef={rainRef} positions={rainPositions} />
     </>
   );
 }
-
-const cityBlocksRef = { current: null as THREE.InstancedMesh | null };
-const windowGridRef = { current: null as THREE.InstancedMesh | null };
 
 function CityRoads({ geometry, material }: { geometry: THREE.BoxGeometry; material: THREE.MeshStandardMaterial }) {
   const mainRef = useRef<THREE.InstancedMesh>(null);
@@ -525,8 +508,8 @@ function updateTrafficFleet(
   color: THREE.Color,
 ) {
   if (!bodyMesh || !cabMesh || !wheelMesh) return;
-  const allVehicles = [...game.traffic, ...(game.player.vehicle ? [game.player.vehicle] : [])];
-  const wheel = new THREE.Object3D();
+  const playerVehicleIsTraffic = game.player.vehicle && game.traffic.some((item) => item.id === game.player.vehicle?.id);
+  const allVehicles = playerVehicleIsTraffic || !game.player.vehicle ? game.traffic : [...game.traffic, game.player.vehicle];
   let wheelIndex = 0;
   allVehicles.forEach((vehicle, index) => {
     const active = vehicle.active || (game.player.vehicle?.id === vehicle.id && game.player.vehicle !== null);
@@ -561,11 +544,11 @@ function updateTrafficFleet(
     cabMesh.setColorAt(index, color.set(vehicle.kind === "cng" ? "#d6dfc2" : vehicle.kind === "bus" ? "#e8d486" : vehicle.kind === "police" ? "#d8e2dd" : "#e0c58d"));
     const wheelPositions = [[-0.65, -0.8], [0.65, -0.8], [-0.65, 0.8], [0.65, 0.8]] as const;
     for (const [offsetX, offsetZ] of wheelPositions) {
-      wheel.position.set(state.x + Math.cos(state.yaw) * offsetX + Math.sin(state.yaw) * offsetZ, 0.36, state.z - Math.sin(state.yaw) * offsetX + Math.cos(state.yaw) * offsetZ);
-      wheel.rotation.set(0, state.yaw, Math.PI / 2);
-      wheel.scale.set(0.22, 0.22, 0.22);
-      wheel.updateMatrix();
-      wheelMesh.setMatrixAt(wheelIndex++, wheel.matrix);
+      transform.position.set(state.x + Math.cos(state.yaw) * offsetX + Math.sin(state.yaw) * offsetZ, 0.36, state.z - Math.sin(state.yaw) * offsetX + Math.cos(state.yaw) * offsetZ);
+      transform.rotation.set(0, state.yaw, Math.PI / 2);
+      transform.scale.set(0.22, 0.22, 0.22);
+      transform.updateMatrix();
+      wheelMesh.setMatrixAt(wheelIndex++, transform.matrix);
       wheelMesh.setColorAt(wheelIndex - 1, color.set("#242b2a"));
     }
   });
@@ -609,7 +592,6 @@ function updatePedestrianCrowd(
   elapsed: number,
 ) {
   if (!bodyMesh || !headMesh || !legMesh) return;
-  const limb = new THREE.Object3D();
   game.pedestrians.forEach((person, index) => {
     transform.position.set(person.x, 0.92, person.z);
     transform.rotation.set(0, person.yaw, 0);
@@ -624,11 +606,11 @@ function updatePedestrianCrowd(
     headMesh.setColorAt(index, color.set("#9b795a"));
     const swing = Math.sin(elapsed * (person.fear > 0 ? 14 : 8) + person.id) * 0.13;
     for (const side of [-1, 1]) {
-      limb.position.set(person.x + Math.cos(person.yaw) * 0.16 * side, 0.25, person.z - Math.sin(person.yaw) * 0.16 * side);
-      limb.rotation.set(swing * side, person.yaw, 0);
-      limb.scale.set(0.17, 0.58, 0.17);
-      limb.updateMatrix();
-      legMesh.setMatrixAt(index * 2 + (side === 1 ? 1 : 0), limb.matrix);
+      transform.position.set(person.x + Math.cos(person.yaw) * 0.16 * side, 0.25, person.z - Math.sin(person.yaw) * 0.16 * side);
+      transform.rotation.set(swing * side, person.yaw, 0);
+      transform.scale.set(0.17, 0.58, 0.17);
+      transform.updateMatrix();
+      legMesh.setMatrixAt(index * 2 + (side === 1 ? 1 : 0), transform.matrix);
       legMesh.setColorAt(index * 2 + (side === 1 ? 1 : 0), color.set("#293d3d"));
     }
   });
@@ -679,27 +661,10 @@ function updateCash(game: CityGame, mesh: THREE.InstancedMesh | null, transform:
   mesh.instanceMatrix.needsUpdate = true;
 }
 
-const CashCollectibles = memo(function CashCollectibles({ count }: { count: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    Object.assign(ref.current, { userData: { ready: true } });
-  }, []);
-  return <instancedMesh ref={ref} args={[new THREE.TorusGeometry(0.38, 0.1, 6, 16), new THREE.MeshStandardMaterial({ color: "#f2d578", metalness: 0.72, roughness: 0.28, emissive: "#8d681c", emissiveIntensity: 0.3 }), count]} />;
-});
-
-const PlayerVehicle = memo(function PlayerVehicle({ kind }: { kind: VehicleKind }) {
-  const dims = vehicleDimensions(kind);
-  return (
-    <group visible={false}>
-      <mesh position={[0, dims.body[1] / 2 + 0.15, 0]} castShadow><boxGeometry args={dims.body} /><meshStandardMaterial color={VEHICLE_COLORS[kind]} metalness={0.14} roughness={0.56} /></mesh>
-      <mesh position={[0, dims.y, 0]} castShadow><boxGeometry args={dims.cab} /><meshStandardMaterial color={kind === "cng" ? "#d6dfc2" : "#d7c991"} metalness={0.1} roughness={0.4} /></mesh>
-      <mesh position={[0, dims.y, dims.cab[2] * 0.5 + 0.02]}><boxGeometry args={[dims.cab[0] * 0.78, dims.cab[1] * 0.68, 0.04]} /><meshStandardMaterial color="#304a4d" roughness={0.18} metalness={0.15} transparent opacity={0.72} /></mesh>
-      {([[-0.65, -0.8], [0.65, -0.8], [-0.65, 0.8], [0.65, 0.8]] as const).map(([x, z], index) => (
-        <mesh key={index} position={[x, 0.36, z]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.32, 0.32, 0.22, 10]} /><meshStandardMaterial color="#202827" roughness={0.88} /></mesh>
-      ))}
-    </group>
-  );
+const CashCollectibles = memo(function CashCollectibles({ count, meshRef }: { count: number; meshRef: MutableRefObject<THREE.InstancedMesh | null> }) {
+  const geometry = useMemo(() => new THREE.TorusGeometry(0.38, 0.1, 6, 16), []);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f2d578", metalness: 0.72, roughness: 0.28, emissive: "#8d681c", emissiveIntensity: 0.3 }), []);
+  return <instancedMesh ref={meshRef} args={[geometry, material, count]} />;
 });
 
 const cityBlocksRef = { current: null as THREE.InstancedMesh | null };
@@ -723,9 +688,8 @@ const MissionBeacon = memo(function MissionBeacon({ gameRef }: { gameRef: Mutabl
   useFrame((frame) => {
     const run = gameRef.current.activeMission;
     if (!ref.current) return;
-    const definition = run ? gameRef.current.activeMission && gameRef.current.activeMission.status === "active"
-      ? gameRef.current.activeMission.id : null : null;
-    const target = definition ? (awaitMissionTarget(definition)) : null;
+    const definition = run?.status === "active" ? run.id : null;
+    const target = definition ? awaitMissionTarget(definition) : null;
     ref.current.visible = Boolean(target);
     if (target) {
       ref.current.position.set(target[0], 0, target[1]);
@@ -742,11 +706,9 @@ const MissionBeacon = memo(function MissionBeacon({ gameRef }: { gameRef: Mutabl
 });
 
 function awaitMissionTarget(id: string): [number, number] | null {
-  const mission = MISSIONS_FOR_SCENE.find((item) => item.id === id);
+  const mission = MISSIONS.find((item) => item.id === id);
   return mission?.target ?? null;
 }
-
-import { MISSIONS as MISSIONS_FOR_SCENE } from "./sim";
 
 const Riverfront = memo(function Riverfront() {
   return (
@@ -776,50 +738,11 @@ const MarketStalls = memo(function MarketStalls() {
   ))}</group>;
 });
 
-const RainEffect = memo(function RainEffect({ positions }: { positions: Float32Array }, ref: React.ForwardedRef<THREE.Points>) {
+const RainEffect = memo(function RainEffect({ positions, meshRef }: { positions: Float32Array; meshRef: MutableRefObject<THREE.Points | null> }) {
   const geometry = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(positions.slice(), 3));
     return geo;
   }, [positions]);
-  return <points ref={ref} geometry={geometry}><pointsMaterial color="#b8d5d0" size={0.11} sizeAttenuation transparent opacity={0.65} depthWrite={false} /></points>;
+  return <points ref={meshRef} geometry={geometry}><pointsMaterial color="#b8d5d0" size={0.11} sizeAttenuation transparent opacity={0.65} depthWrite={false} /></points>;
 });
-
-function updateCityBuildings(mesh: THREE.InstancedMesh | null) {
-  if (!mesh) return;
-  const transform = new THREE.Object3D();
-  const colors = ["#c89f6d", "#70a99a", "#d2c19a", "#a87263", "#7b9d93", "#bfa37a"];
-  CITY_BUILDINGS.forEach((plot, index) => {
-    transform.position.set(plot.x, plot.height / 2, plot.z);
-    transform.scale.set(plot.width, plot.height, plot.depth);
-    transform.updateMatrix();
-    mesh.setMatrixAt(index, transform.matrix);
-    mesh.setColorAt(index, new THREE.Color(colors[index % colors.length]!));
-  });
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-}
-
-function updateWindows(mesh: THREE.InstancedMesh | null) {
-  if (!mesh) return;
-  const transform = new THREE.Object3D();
-  let index = 0;
-  CITY_BUILDINGS.forEach((plot) => {
-    const floors = Math.max(2, Math.floor(plot.height / 3.4));
-    for (let floor = 0; floor < floors; floor++) {
-      for (let column = 0; column < 3; column++) {
-        transform.position.set(plot.x - plot.width * 0.3 + column * plot.width * 0.3, 2.1 + floor * 3.1, plot.z + plot.depth / 2 + 0.06);
-        transform.scale.set(1.7, 1.15, 0.08);
-        transform.updateMatrix();
-        mesh.setMatrixAt(index++, transform.matrix);
-        mesh.setColorAt(index - 1, new THREE.Color(floor % 3 === 0 ? "#9bbab0" : "#d6bd82"));
-      }
-    }
-  });
-  mesh.count = index;
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-}
-
-void updateCityBuildings;
-void updateWindows;
