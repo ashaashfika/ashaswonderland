@@ -63,7 +63,7 @@ export const DhakaScene = memo(function DhakaScene(props: SceneProps) {
         </mesh>
         <Suspense fallback={null}>
           <CityContent {...props} ready={() => {
-            if (wrapper.current) wrapper.current.dataset.sceneReady = "1";
+            if (wrapper.current) wrapper.current.dataset["sceneReady"] = "1";
           }} />
         </Suspense>
       </Canvas>
@@ -402,7 +402,7 @@ function CityContent({ gameRef, inputRef, running, quality, ready }: SceneProps 
       <instancedMesh ref={cityBlocksRef} args={[cityBlockGeometry, cityBlockMaterial, CITY_BUILDINGS.length]} castShadow receiveShadow />
       <instancedMesh ref={windowGridRef} args={[windowGeometry, windowMaterial, 1250]} />
       {buildingClones.map((item, index) => (
-        <primitive key={`landmark-${index}`} object={item.object} position={item.position} />
+        <primitive key={`landmark-${index}`} object={item.object} position={item.position} dispose={null} />
       ))}
       {districtSigns.map(({ district, texture }) => (
         <group key={district.id} position={[district.x, 0, district.z]}>
@@ -412,21 +412,19 @@ function CityContent({ gameRef, inputRef, running, quality, ready }: SceneProps 
       ))}
       <Riverfront />
       <MarketStalls />
-      <instancedMesh ref={puddleRef} args={[new THREE.CircleGeometry(1, 18), new THREE.MeshStandardMaterial({ color: "#668e91", roughness: 0.12, metalness: 0.16, transparent: true, opacity: 0.5 }), 14]} />
-      <instancedMesh ref={manholeRef} args={[new THREE.TorusGeometry(0.8, 0.14, 8, 20), new THREE.MeshStandardMaterial({ color: "#a7a28d", metalness: 0.55, roughness: 0.48 }), MANHOLES.length]} />
-      <instancedMesh ref={holeCenterRef} args={[new THREE.CircleGeometry(0.63, 16), new THREE.MeshBasicMaterial({ color: "#111718" }), MANHOLES.length]} />
+      <Puddles refMesh={puddleRef} />
+      <Manholes ringRef={manholeRef} centerRef={holeCenterRef} />
       <TrafficFleet bodyRef={trafficBodyRef} cabRef={trafficCabRef} wheelRef={trafficWheelRef} count={trafficCount} />
       <PedestrianCrowd bodyRef={pedBodyRef} headRef={pedHeadRef} legRef={pedLegRef} count={gameRef.current.pedestrians.length} />
       {motorcycleIndices.map((id) => (
         <MotorcycleGroup key={id} id={id} model={motorcycle} gameRef={gameRef} />
       ))}
       <group ref={playerRef}>
-        <primitive object={avatar} />
+        <primitive object={avatar} dispose={null} />
       </group>
       <group ref={playerBikeRef}>
-        <primitive object={motorcycle.clone(true)} />
+        <primitive object={motorcycle.clone(true)} dispose={null} />
       </group>
-      <PlayerVehicle kind={vehicleModel} />
       <CashCollectibles meshRef={cashRef} count={gameRef.current.pickups.length} />
       <MissionBeacon gameRef={gameRef} />
       <RainEffect meshRef={rainRef} positions={rainPositions} />
@@ -667,9 +665,6 @@ const CashCollectibles = memo(function CashCollectibles({ count, meshRef }: { co
   return <instancedMesh ref={meshRef} args={[geometry, material, count]} />;
 });
 
-const cityBlocksRef = { current: null as THREE.InstancedMesh | null };
-const windowGridRef = { current: null as THREE.InstancedMesh | null };
-
 function MotorcycleGroup({ id, model, gameRef }: { id: string; model: THREE.Group; gameRef: MutableRefObject<CityGame> }) {
   const ref = useRef<THREE.Group>(null);
   const clone = useMemo(() => model.clone(true), [model]);
@@ -680,7 +675,7 @@ function MotorcycleGroup({ id, model, gameRef }: { id: string; model: THREE.Grou
     ref.current.position.set(vehicle.x, 0.18, vehicle.z);
     ref.current.rotation.y = vehicle.yaw;
   });
-  return <group ref={ref}><primitive object={clone} /></group>;
+  return <group ref={ref}><primitive object={clone} dispose={null} /></group>;
 }
 
 const MissionBeacon = memo(function MissionBeacon({ gameRef }: { gameRef: MutableRefObject<CityGame> }) {
